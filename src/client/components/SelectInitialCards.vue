@@ -273,11 +273,11 @@ export default (Vue as WithRefs<Refs>).extend({
         return false;
       }
       if (this.hasPrelude) {
-        if (this.selectedPreludes.length < 2) {
-          this.warning = 'Select 2 preludes';
+        if (this.selectedPreludes.length < 3) {
+          this.warning = 'Select 3 preludes';
           return false;
         }
-        if (this.selectedPreludes.length > 2) {
+        if (this.selectedPreludes.length > 3) {
           this.warning = 'You selected too many preludes';
           return false;
         }
