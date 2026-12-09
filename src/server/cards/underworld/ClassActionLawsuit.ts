@@ -20,10 +20,10 @@ export class ClassActionLawsuit extends Card implements IProjectCard {
       victoryPoints: 3,
 
       metadata: {
-        cardNumber: 'U82',
+        cardNumber: 'U082',
         renderData: CardRenderer.builder((b) => {
           b.text('-X').corruption(1).asterix().text('-X').megacredits(3).asterix().br;
-          b.text('THIS CAN\'T BE BLOCKED BY CORRUPTION', Size.SMALL);
+          b.text('THIS CAN\'T BE BLOCKED BY CORRUPTION', {size: Size.SMALL});
         }),
         description: 'The player with more corruption than anybody else ' +
         'discards corruption until they have the same amount as the 2nd highest player, ' +
@@ -33,7 +33,7 @@ export class ClassActionLawsuit extends Card implements IProjectCard {
   }
 
   private analyzeCorruption(player: IPlayer) {
-    const players = player.game.getPlayers();
+    const players = player.game.players;
     const maxCorruption = Math.max(...players.map((p) => p.underworldData.corruption));
     const playersWithMaxCorruption = players.filter((p) => p.underworldData.corruption === maxCorruption);
     return {maxCorruption, playersWithMaxCorruption};
@@ -41,15 +41,15 @@ export class ClassActionLawsuit extends Card implements IProjectCard {
 
   public override bespokeCanPlay(player: IPlayer): boolean {
     if (player.game.isSoloMode()) {
-      this.warnings.add('noEffect');
+      this.addWarning('noEffect');
     } else {
       const analysis = this.analyzeCorruption(player);
       if (analysis.playersWithMaxCorruption.length > 1) {
         return false;
       }
-      if (player.game.getPlayers().length > 1) {
+      if (player.game.players.length > 1) {
         if (analysis.playersWithMaxCorruption.length === 1 && player.underworldData.corruption === analysis.maxCorruption) {
-          this.warnings.add('selfTarget');
+          this.addWarning('selfTarget');
         }
       }
     }
@@ -61,7 +61,7 @@ export class ClassActionLawsuit extends Card implements IProjectCard {
       return undefined;
     }
     const analysis = this.analyzeCorruption(player);
-    const players = player.game.getPlayers();
+    const players = player.game.players;
     if (analysis.playersWithMaxCorruption.length > 1) {
       return undefined;
     }
@@ -72,7 +72,7 @@ export class ClassActionLawsuit extends Card implements IProjectCard {
     const diff = analysis.maxCorruption - secondMost;
     const target = analysis.playersWithMaxCorruption[0];
     UnderworldExpansion.loseCorruption(target, diff, {log: true});
-    target.stock.deduct(Resource.MEGACREDITS, diff * 3, {log: true, from: player});
+    target.stock.deduct(Resource.MEGACREDITS, diff * 3, {log: true, from: {player: player}});
     return undefined;
   }
 }

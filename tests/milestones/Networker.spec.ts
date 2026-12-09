@@ -2,11 +2,12 @@ import {expect} from 'chai';
 import {TestPlayer} from '../TestPlayer';
 import {IGame} from '../../src/server/IGame';
 import {testGame} from '../TestGame';
-import {addGreenery, addCity, cast, runAllActions} from '../TestingUtils';
+import {addGreenery, addCity, runAllActions} from '../TestingUtils';
 import {SelectSpace} from '../../src/server/inputs/SelectSpace';
 import {NaturalPreserveAres} from '../../src/server/cards/ares/NaturalPreserveAres';
 import {EmptyBoard} from '../testing/EmptyBoard';
 import {Networker} from '../../src/server/milestones/Networker';
+import {cast} from '@/common/utils/utils';
 
 describe('Networker', () => {
   let networker: Networker;
@@ -16,7 +17,7 @@ describe('Networker', () => {
   let game: IGame;
 
   beforeEach(() => {
-    [game, player, player2, player3] = testGame(3, {aresExtension: true, aresHazards: false});
+    [game, player, player2, player3] = testGame(3, {expansions: {ares: true}, aresHazards: false});
     game.board = EmptyBoard.newInstance();
     networker = new Networker();
   });

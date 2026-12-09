@@ -6,24 +6,20 @@ export interface AndThen<T> {
   andThen(cb: (param: T) => void): this;
 }
 
-export interface IDeferredAction <T = undefined> extends AndThen<T> {
-  queueId: number;
+export interface IDeferredAction <T = unknown> extends AndThen<T> {
   player: IPlayer;
   priority: Priority;
   execute(): PlayerInput | undefined;
 }
 
-export abstract class DeferredAction<T = undefined> implements IDeferredAction<T> {
-  // The position in the queue. Do not set directly.
-  public queueId: number = -1;
+export abstract class DeferredAction<T = unknown> implements IDeferredAction<T> {
   constructor(
     public player: IPlayer,
     public priority: Priority = Priority.DEFAULT,
   ) {}
 
   public abstract execute(): PlayerInput | undefined;
-  // TODO(kberg): Make protected again.
-  public cb: (param: T) => PlayerInput | undefined | void = () => {};
+  protected cb: (param: T) => PlayerInput | undefined | void = () => {};
   private callbackSet = false;
 
   public andThen(cb: (param: T) => void): this {

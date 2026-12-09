@@ -13,7 +13,7 @@ describe('MediaStir', () => {
 
   beforeEach(() => {
     card = new MediaStir();
-    [game, player] = testGame(2, {turmoilExtension: true});
+    [game, player] = testGame(2, {expansions: {turmoil: true}});
     turmoil = Turmoil.getTurmoil(game);
   });
 
@@ -39,10 +39,10 @@ describe('MediaStir', () => {
       turmoil.addInfluenceBonus(player, run.influence);
       player.underworldData.corruption = run.corruption;
 
-      card.resolve(game, turmoil);
+      card.resolve(game);
 
       expect(player.megaCredits).eq(run.expect.mc);
-      expect(player.getTerraformRating()).eq(run.expect.tr);
+      expect(player.terraformRating).eq(run.expect.tr);
     });
   }
 });

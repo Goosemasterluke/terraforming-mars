@@ -3,12 +3,13 @@ import {Pallas} from '../../../src/server/cards/community/Pallas';
 import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {Turmoil} from '../../../src/server/turmoil/Turmoil';
 import {SelectParty} from '../../../src/server/inputs/SelectParty';
 import {PartyName} from '../../../src/common/turmoil/PartyName';
 import {IParty} from '../../../src/server/turmoil/parties/IParty';
 import {MultiSet} from 'mnemonist';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('Pallas', () => {
   let pallas: Pallas;
@@ -21,7 +22,7 @@ describe('Pallas', () => {
 
   beforeEach(() => {
     pallas = new Pallas();
-    [game, player, player2] = testGame(2, {turmoilExtension: true, coloniesExtension: true});
+    [game, player, player2] = testGame(2, {expansions: {turmoil: true, colonies: true}});
     game.colonies.push(pallas);
     turmoil = Turmoil.getTurmoil(game);
     greens = turmoil.getPartyByName(PartyName.GREENS);
@@ -32,17 +33,17 @@ describe('Pallas', () => {
   });
 
   it('Should build', () => {
-    expect(turmoil.getPlayerInfluence(player)).eq(0);
-    expect(turmoil.getPlayerInfluence(player2)).eq(0);
+    expect(turmoil.getInfluence(player)).eq(0);
+    expect(turmoil.getInfluence(player2)).eq(0);
     pallas.addColony(player);
-    expect(turmoil.getPlayerInfluence(player)).eq(1);
-    expect(turmoil.getPlayerInfluence(player2)).eq(0);
+    expect(turmoil.getInfluence(player)).eq(1);
+    expect(turmoil.getInfluence(player2)).eq(0);
     pallas.addColony(player);
-    expect(turmoil.getPlayerInfluence(player)).eq(2);
-    expect(turmoil.getPlayerInfluence(player2)).eq(0);
+    expect(turmoil.getInfluence(player)).eq(2);
+    expect(turmoil.getInfluence(player2)).eq(0);
     pallas.addColony(player2);
-    expect(turmoil.getPlayerInfluence(player)).eq(2);
-    expect(turmoil.getPlayerInfluence(player2)).eq(1);
+    expect(turmoil.getInfluence(player)).eq(2);
+    expect(turmoil.getInfluence(player2)).eq(1);
   });
 
   it('Should trade', () => {

@@ -23,7 +23,7 @@ export class DustStorm extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'Pf08',
         renderData: CardRenderer.builder((b) => {
-          b.minus().energy(1, {all}).asterix();
+          b.energy(-1, {all}).asterix();
           b.br;
           b.temperature(2);
         }),
@@ -33,7 +33,7 @@ export class DustStorm extends Card implements IProjectCard {
   }
 
   public override bespokePlay(player: IPlayer) {
-    player.game.getPlayers().forEach((target) => {
+    player.game.players.forEach((target) => {
       target.attack(player, Resource.ENERGY, target.energy, {log: true});
     });
     return undefined;

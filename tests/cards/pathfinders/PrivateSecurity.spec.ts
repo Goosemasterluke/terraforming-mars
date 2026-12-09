@@ -4,7 +4,8 @@ import {TestPlayer} from '../../TestPlayer';
 import {Fish} from '../../../src/server/cards/base/Fish';
 import {SelectPlayer} from '../../../src/server/inputs/SelectPlayer';
 import {testGame} from '../../TestGame';
-import {cast, runAllActions, setTemperature} from '../../TestingUtils';
+import {runAllActions, setTemperature} from '../../TestingUtils';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('PrivateSecurity', () => {
   let card: PrivateSecurity;
@@ -14,7 +15,7 @@ describe('PrivateSecurity', () => {
 
   beforeEach(() => {
     card = new PrivateSecurity();
-    [/* game */, player, opponent1, opponent2] = testGame(3, {pathfindersExpansion: true});
+    [/* game */, player, opponent1, opponent2] = testGame(3, {expansions: {pathfinders: true}});
   });
 
   it('protects against Fish', () => {
@@ -23,14 +24,13 @@ describe('PrivateSecurity', () => {
 
     const fish = new Fish();
 
-    opponent2.playedCards = [];
     fish.play(player);
     const action = cast(player.game.deferredActions.pop()?.execute(), SelectPlayer);
     // Options for both opponents.
     expect(action.players).has.lengthOf(2);
 
     // Opponent 2 has Private Security
-    opponent2.playedCards = [card];
+    opponent2.playedCards.push(card);
     fish.play(player);
     // Options for only one opponent.
     expect(player.game.deferredActions.pop()?.execute()).is.undefined;
@@ -45,9 +45,8 @@ describe('PrivateSecurity', () => {
     const fish = new Fish();
     setTemperature(player.game, 2);
 
-    opponent2.playedCards = [];
     expect(fish.canPlay(player)).is.true;
-    opponent1.playedCards = [card];
+    opponent1.playedCards.push(card);
     expect(fish.canPlay(player)).is.false;
   });
 
@@ -60,7 +59,7 @@ describe('PrivateSecurity', () => {
     const fish = new Fish();
     setTemperature(player.game, 2);
 
-    player.playedCards = [card];
+    player.playedCards.push(card);
     expect(fish.canPlay(player)).is.true;
     expect(fish.play(player)).is.undefined;
 

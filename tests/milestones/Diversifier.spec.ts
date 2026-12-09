@@ -1,10 +1,14 @@
 import {expect} from 'chai';
 import {Diversifier} from '../../src/server/milestones/Diversifier';
-import {ResearchNetwork} from '../../src/server/cards/prelude/ResearchNetwork';
 import {TestPlayer} from '../TestPlayer';
 import {Leavitt} from '../../src/server/cards/community/Leavitt';
 import {AntiGravityTechnology} from '../../src/server/cards/base/AntiGravityTechnology';
 import {testGame} from '../TestGame';
+import {fakeCard} from '../TestingUtils';
+import {Tag} from '../../src/common/cards/Tag';
+import {THARSIS_MARSBOT_BOARD} from '@/server/automa/boards/TharsisMarsBot';
+import {VENUS_MARSBOT_TRACK} from '@/server/automa/boards/VenusMarsBot';
+import {fakeMarsBot, setAllTracks, setTrack} from '../automa/FakeMarsBot';
 
 describe('Diversifier', () => {
   let milestone: Diversifier;
@@ -17,15 +21,14 @@ describe('Diversifier', () => {
 
   it('Counts wild tags tags as unique tags', () => {
     const milestone = new Diversifier();
+    player.playedCards.push(fakeCard({tags: [Tag.WILD, Tag.WILD, Tag.WILD, Tag.WILD, Tag.WILD, Tag.WILD, Tag.WILD]}));
     expect(milestone.canClaim(player)).is.not.true;
-    for (let i = 0; i < 8; i++) {
-      player.playedCards.push(new ResearchNetwork());
-    }
+    player.playedCards.push(fakeCard({tags: [Tag.WILD]}));
     expect(milestone.canClaim(player)).is.true;
   });
 
   it('Counts Leavitt science tag placement bonus', () => {
-    const [game, player] = testGame(1, {coloniesExtension: true});
+    const [game, player] = testGame(1, {expansions: {colonies: true}});
     const leavitt = new Leavitt();
     game.colonies = [leavitt];
 
@@ -40,33 +43,22 @@ describe('Diversifier', () => {
     player.playedCards.push(new AntiGravityTechnology());
     expect(milestone.getScore(player)).eq(1);
 
-    expect(milestone.canClaim(player)).is.false;
-    for (let i = 0; i < 7; i++) {
-      player.playedCards.push(new ResearchNetwork());
-    }
+    player.playedCards.push(fakeCard({tags: [Tag.WILD, Tag.WILD, Tag.WILD, Tag.WILD, Tag.WILD, Tag.WILD, Tag.WILD]}));
+    expect(milestone.getScore(player)).eq(8);
     expect(milestone.canClaim(player)).is.true;
   });
 
-  it('Counts Leavitt science tag placement bonus', () => {
-    const [game, player] = testGame(1, {coloniesExtension: true});
-    const leavitt = new Leavitt();
-    game.colonies = [leavitt];
+  for (const run of [
+    {plant: 2, expected: false},
+    {plant: 3, expected: true},
+  ] as const) {
+    it('MarsBot needs space 3 on 7 tracks, so Venus can stand in for one other track: ' + JSON.stringify(run), () => {
+      const marsBot = fakeMarsBot({tracks: [...THARSIS_MARSBOT_BOARD, VENUS_MARSBOT_TRACK]});
+      setAllTracks(marsBot, 3);
+      setTrack(marsBot, Tag.VENUS, 2);
+      setTrack(marsBot, Tag.PLANT, run.plant);
 
-    leavitt.addColony(player);
-    expect(milestone.getScore(player)).eq(1);
-
-    // Adding a second colony doesn't change things
-    leavitt.addColony(player);
-    expect(milestone.getScore(player)).eq(1);
-
-    // Or another science card.
-    player.playedCards.push(new AntiGravityTechnology());
-    expect(milestone.getScore(player)).eq(1);
-
-    expect(milestone.canClaim(player)).is.false;
-    for (let i = 0; i < 7; i++) {
-      player.playedCards.push(new ResearchNetwork());
-    }
-    expect(milestone.canClaim(player)).is.true;
-  });
+      expect(milestone.marsBotCanClaim(marsBot)).eq(run.expected);
+    });
+  }
 });

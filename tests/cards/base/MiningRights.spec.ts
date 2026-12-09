@@ -6,12 +6,13 @@ import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {TestPlayer} from '../../TestPlayer';
 import {SpaceBonus} from '../../../src/common/boards/SpaceBonus';
 import {TileType} from '../../../src/common/TileType';
-import {runAllActions, cast} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {RoboticWorkforce} from '../../../src/server/cards/base/RoboticWorkforce';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
 import {Units} from '../../../src/common/Units';
 import {Resource} from '../../../src/common/Resource';
 import {testGame} from '../../TestGame';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('MiningRights', () => {
   let card: MiningRights;
@@ -98,7 +99,7 @@ describe('MiningRights', () => {
     orOptions.options[0].cb();
     expect(player.production.asUnits()).deep.eq(Units.of({steel: 1}));
 
-    player.playedCards = [card];
+    player.playedCards.push(card);
 
     const roboticWorkforce = new RoboticWorkforce();
     cast(roboticWorkforce.play(player), undefined);
@@ -108,5 +109,29 @@ describe('MiningRights', () => {
     selectCard.cb([selectCard.cards[0]]);
     runAllActions(game);
     expect(player.production.asUnits()).deep.eq(Units.of({steel: 2}));
+  });
+
+  it('Compatible with ? space on Amazonis Planitia', () => {
+    const space = game.board.getAvailableSpacesOnLand(player).find((space) => space.bonus.length === 0)!;
+    space.bonus = [SpaceBonus.STANDARD_RESOURCE];
+
+    player.playCard(card);
+    runAllActions(game);
+    const action = cast(player.popWaitingFor(), SelectSpace);
+    expect(action.spaces).includes(space);
+
+    action.cb(space);
+    runAllActions(game);
+    const orOptions = cast(player.popWaitingFor(), OrOptions);
+    expect(orOptions.options.map((option) => option.title)).deep.eq([Resource.STEEL, Resource.TITANIUM]);
+    orOptions.options[1].cb();
+    runAllActions(game);
+
+    // The standard resource placement bonus is the chosen resource, with no further choice.
+    cast(player.popWaitingFor(), undefined);
+
+    expect(space.tile?.tileType).to.eq(TileType.MINING_RIGHTS);
+    expect(player.production.asUnits()).deep.eq(Units.of({titanium: 1}));
+    expect(player.stock.asUnits()).deep.eq(Units.of({titanium: 1}));
   });
 });

@@ -1,8 +1,7 @@
 import {CorporationCard} from '../corporation/CorporationCard';
 import {IPlayer} from '../../IPlayer';
 import {Tag} from '../../../common/cards/Tag';
-import {IGame} from '../../IGame';
-import {CardName} from '../../../common//cards/CardName';
+import {CardName} from '../../../common/cards/CardName';
 import {PlaceHazardTile} from '../../deferredActions/PlaceHazardTile';
 import {SelectOption} from '../../inputs/SelectOption';
 import {OrOptions} from '../../inputs/OrOptions';
@@ -60,7 +59,7 @@ export class Eris extends CorporationCard implements ICorporationCard {
           b.megacredits(46).nbsp.cards(1, {secondaryTag: AltSecondaryTag.ARES});
           b.corpBox('action', (ce) => {
             ce.action('Place a new hazard tile adjacent to NO OTHER TILE, OR remove a hazard tile to gain 1 TR.', (eb) => {
-              eb.empty().startAction.plus().hazardTile().slash().minus().hazardTile().colon().tr(1, {size: Size.SMALL});
+              eb.empty().startAction.plus().hazardTile().slash().hazardTile(-1).colon().tr(1, {size: Size.SMALL});
             });
           });
         }),
@@ -68,7 +67,7 @@ export class Eris extends CorporationCard implements ICorporationCard {
     });
   }
 
-  public initialAction(player: IPlayer) {
+  public override initialAction(player: IPlayer) {
     this.drawAresCard(player);
     return undefined;
   }
@@ -76,9 +75,11 @@ export class Eris extends CorporationCard implements ICorporationCard {
   public canAct(player: IPlayer): boolean {
     const game = player.game;
     const availableSpaces = this.getAvailableSpaces(player);
-    const hazardSpaces = Eris.getAllUnprotectedHazardSpaces(game);
+    const hazardSpaces = game.board.getUnprotectedHazards();
 
-    if (availableSpaces.length === 0 && hazardSpaces.length === 0) return false;
+    if (availableSpaces.length === 0 && hazardSpaces.length === 0) {
+      return false;
+    }
     return true;
   }
 
@@ -86,7 +87,7 @@ export class Eris extends CorporationCard implements ICorporationCard {
     const game = player.game;
     const orOptions = new OrOptions();
     const availableSpaces = this.getAvailableSpaces(player);
-    const hazardSpaces = Eris.getAllUnprotectedHazardSpaces(game);
+    const hazardSpaces = game.board.getUnprotectedHazards();
 
     if (availableSpaces.length > 0) {
       orOptions.options.push(new SelectOption('Place a hazard tile adjacent to no other tile', 'Select').andThen(() => {
@@ -100,7 +101,7 @@ export class Eris extends CorporationCard implements ICorporationCard {
       orOptions.options.push(new SelectOption('Remove a hazard tile to gain 1 TR', 'Select').andThen(() => {
         return new SelectSpace(
           'Select hazard tile to remove',
-          Eris.getAllUnprotectedHazardSpaces(game)).andThen(
+          game.board.getUnprotectedHazards()).andThen(
           (space) => {
             const tileType = space.tile?.tileType;
 
@@ -121,7 +122,9 @@ export class Eris extends CorporationCard implements ICorporationCard {
       }));
     }
 
-    if (orOptions.options.length === 1) return orOptions.options[0].cb();
+    if (orOptions.options.length === 1) {
+      return orOptions.options[0].cb();
+    }
     return orOptions;
   }
 
@@ -132,16 +135,8 @@ export class Eris extends CorporationCard implements ICorporationCard {
   }
 
   private getAvailableSpaces(player: IPlayer) {
-    const board = player.game.board;
-    return board.getAvailableSpacesOnLand(player)
-      .filter(((space) => space.tile === undefined))
-      .filter((space) => {
-        const adjacentSpaces = board.getAdjacentSpaces(space);
-        return adjacentSpaces.filter((space) => space.tile !== undefined).length === 0;
-      });
-  }
-
-  public static getAllUnprotectedHazardSpaces(game: IGame) {
-    return game.board.getHazards().filter((space) => space.tile?.protectedHazard !== true);
+    // Isolated spaces include unprotected hazard spaces, which cannot hold a second hazard.
+    return player.game.board.getAvailableIsolatedSpaces(player)
+      .filter((space) => space.tile === undefined);
   }
 }

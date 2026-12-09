@@ -3,12 +3,14 @@ import {DeuteriumExport} from '../../../src/server/cards/venusNext/DeuteriumExpo
 import {IGame} from '../../../src/server/IGame';
 import {Venus} from '../../../src/server/cards/community/Venus';
 import {TestPlayer} from '../../TestPlayer';
-import {cast, runAllActions, setRulingParty} from '../../TestingUtils';
+import {runAllActions, setRulingParty} from '../../TestingUtils';
 import {testGame} from '../../TestGame';
 import {CardName} from '../../../src/common/cards/CardName';
 import {newProjectCard} from '../../../src/server/createCard';
 import {AerialMappers} from '../../../src/server/cards/venusNext/AerialMappers';
 import {PartyName} from '../../../src/common/turmoil/PartyName';
+import {SulphurEatingBacteria} from '../../../src/server/cards/venusNext/SulphurEatingBacteria';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('Venus', () => {
   let venus: Venus;
@@ -20,7 +22,7 @@ describe('Venus', () => {
   beforeEach(() => {
     venus = new Venus();
     aerialMappers = new AerialMappers();
-    [game, player, player2] = testGame(2, {coloniesExtension: true, venusNextExtension: true});
+    [game, player, player2] = testGame(2, {expansions: {colonies: true, venus: true}});
     game.colonies.push(venus);
   });
 
@@ -55,7 +57,7 @@ describe('Venus', () => {
   });
 
   it('Should build, reds', () => {
-    [game, player, player2] = testGame(2, {coloniesExtension: true, venusNextExtension: true, turmoilExtension: true});
+    [game, player, player2] = testGame(2, {expansions: {colonies: true, venus: true, turmoil: true}});
     game.colonies.push(venus);
     venus.isActive = true;
 
@@ -115,5 +117,20 @@ describe('Venus', () => {
 
     expect(aerialMappers.resourceCount).to.eq(1);
     expect(deuteriumExport.resourceCount).to.eq(2);
+  });
+
+  it('When the track value is zero, do not trade. #7720', () => {
+    const sulphurEatingBacteria = new SulphurEatingBacteria();
+
+    player.playedCards.push(sulphurEatingBacteria);
+    venus.colonies.push(player.id);
+    venus.trackPosition = 2;
+
+    venus.trade(player);
+    runAllActions(game);
+    cast(player.popWaitingFor(), undefined);
+    cast(player2.popWaitingFor(), undefined);
+
+    expect(sulphurEatingBacteria.resourceCount).to.eq(1);
   });
 });

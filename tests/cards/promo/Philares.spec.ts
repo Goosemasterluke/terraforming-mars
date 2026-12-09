@@ -11,9 +11,10 @@ import {TestPlayer} from '../../TestPlayer';
 import {Units} from '../../../src/common/Units';
 import {MAX_OXYGEN_LEVEL, MAX_TEMPERATURE} from '../../../src/common/constants';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
-import {cast, runAllActions, setOxygenLevel, setTemperature} from '../../TestingUtils';
+import {runAllActions, setOxygenLevel, setTemperature} from '../../TestingUtils';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {testGame} from '../../TestGame';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('Philares', () => {
   let card: Philares;
@@ -33,7 +34,7 @@ describe('Philares', () => {
     adjacentSpace = game.board.getAdjacentSpaces(space)[0];
     adjacentSpace2 = game.board.getAdjacentSpaces(space)[2];
 
-    philaresPlayer.corporations.push(card);
+    philaresPlayer.playedCards.push(card);
   });
 
   it('No bonus when placing next to self', () => {
@@ -141,12 +142,12 @@ describe('Philares', () => {
   });
 
   it('Should take initial action', () => {
-    philaresPlayer.deferInitialAction(card);
+    philaresPlayer.defer(card.initialAction(philaresPlayer));
     runAllActions(game);
 
     const action = cast(philaresPlayer.popWaitingFor(), SelectSpace);
     action.cb(action.spaces[0]);
-    expect(philaresPlayer.getTerraformRating()).to.eq(21);
+    expect(philaresPlayer.terraformRating).to.eq(21);
   });
 
   it('Can place final greenery if gains enough plants from earlier players placing adjacent greeneries', () => {

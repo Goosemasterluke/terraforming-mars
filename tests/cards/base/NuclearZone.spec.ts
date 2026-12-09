@@ -3,7 +3,8 @@ import {NuclearZone} from '../../../src/server/cards/base/NuclearZone';
 import {testGame} from '../../TestGame';
 import {TileType} from '../../../src/common/TileType';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
-import {cast, runAllActions, setTemperature, testRedsCosts} from '../../TestingUtils';
+import {runAllActions, setTemperature, testRedsCosts} from '../../TestingUtils';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('NuclearZone', () => {
   it('Should play', () => {
@@ -29,7 +30,7 @@ describe('NuclearZone', () => {
   for (const run of redsRuns) {
     it('Works with reds ' + JSON.stringify(run), () => {
       const card = new NuclearZone();
-      const [game, player/* , player2 */] = testGame(2, {turmoilExtension: true});
+      const [game, player/* , player2 */] = testGame(2, {expansions: {turmoil: true}});
       setTemperature(game, run.temperature);
       testRedsCosts(() => player.canPlay(card), player, card.cost, run.expected);
     });

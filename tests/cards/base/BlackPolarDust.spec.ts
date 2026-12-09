@@ -1,11 +1,12 @@
 import {expect} from 'chai';
 import {BlackPolarDust} from '../../../src/server/cards/base/BlackPolarDust';
 import {IGame} from '../../../src/server/IGame';
-import {cast, maxOutOceans} from '../../TestingUtils';
+import {maxOutOceans} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {Resource} from '../../../src/common/Resource';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {testGame} from '../../TestGame';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('BlackPolarDust', () => {
   let card: BlackPolarDust;
@@ -30,7 +31,7 @@ describe('BlackPolarDust', () => {
     expect(game.deferredActions).has.lengthOf(1);
     const selectSpace = cast(game.deferredActions.peek()!.execute(), SelectSpace);
     selectSpace.cb(selectSpace.spaces[0]);
-    expect(player.getTerraformRating()).to.eq(21);
+    expect(player.terraformRating).to.eq(21);
   });
 
   it('Cannot place ocean if no oceans left', () => {

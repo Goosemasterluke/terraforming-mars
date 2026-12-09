@@ -17,14 +17,12 @@ export class ColonyDeserializer {
       colony.colonies = serialized.colonies;
       colony.isActive = serialized.isActive;
       colony.trackPosition = serialized.trackPosition;
-      colony.visitor = serialized.visitor;
+      colony.visitors = serialized.visitors ?? (serialized.visitor ? [serialized.visitor] : []);
     }
     return colony;
   }
 
   public static deserializeAndFilter(serialized: Array<SerializedColony | ColonyName>): Array<IColony> {
-    const colonies: Array<IColony | undefined> = serialized.map((c) => this.deserialize(c)).filter((c) => c !== undefined);
-    // as Array<Colony> is safe because filter removes the undefined colonies
-    return colonies as Array<IColony>;
+    return serialized.map((c) => this.deserialize(c)).filter((c) => c !== undefined);
   }
 }

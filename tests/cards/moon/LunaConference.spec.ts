@@ -16,7 +16,7 @@ describe('LunaConference', () => {
   let moonData: MoonData;
 
   beforeEach(() => {
-    [game, player] = testGame(2, {moonExpansion: true, turmoilExtension: true});
+    [game, player] = testGame(2, {expansions: {moon: true, turmoil: true}});
     card = new LunaConference();
     moonData = MoonExpansion.moonData(game);
   });
@@ -26,10 +26,10 @@ describe('LunaConference', () => {
     player.megaCredits = card.cost;
 
     game.turmoil!.rulingParty = new Scientists();
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     game.turmoil!.rulingParty = new Greens();
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
   });
 
   it('play', () => {

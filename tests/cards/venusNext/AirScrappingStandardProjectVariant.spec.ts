@@ -6,6 +6,7 @@ import {toName} from '../../../src/common/utils/utils';
 import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
+import {Payment} from '../../../src/common/inputs/Payment';
 
 describe('AirScrappingStandardProjectVariant', () => {
   let card: AirScrappingStandardProjectVariant;
@@ -14,12 +15,12 @@ describe('AirScrappingStandardProjectVariant', () => {
 
   beforeEach(() => {
     card = new AirScrappingStandardProjectVariant();
-    [game, player] = testGame(1, {venusNextExtension: true, altVenusBoard: true, turmoilExtension: true});
+    [game, player] = testGame(1, {expansions: {venus: true, turmoil: true}, altVenusBoard: true});
   });
 
   it('option not available for regular board', () => {
     // Building another game without the alt venus board.
-    const [/* game */, player] = testGame(1, {venusNextExtension: true, altVenusBoard: false});
+    const [/* game */, player] = testGame(1, {expansions: {venus: true}, altVenusBoard: false});
     const cards = player.getStandardProjectOption().cards;
     const names = cards.map(toName);
     expect(names).to.include(CardName.AIR_SCRAPPING_STANDARD_PROJECT);
@@ -77,11 +78,11 @@ describe('AirScrappingStandardProjectVariant', () => {
     player.setTerraformRating(20);
     expect(game.getVenusScaleLevel()).eq(0);
 
-    card.action(player);
+    card.payAndExecute(player, Payment.of({megacredits: card.getAdjustedCost(player)}));
     runAllActions(game);
 
     expect(player.megaCredits).eq(3);
-    expect(player.getTerraformRating()).eq(21);
+    expect(player.terraformRating).eq(21);
     expect(game.getVenusScaleLevel()).eq(2);
   });
 
@@ -91,11 +92,11 @@ describe('AirScrappingStandardProjectVariant', () => {
     player.setTerraformRating(20);
     expect(game.getVenusScaleLevel()).eq(0);
 
-    card.action(player);
+    card.payAndExecute(player, Payment.of({megacredits: card.getAdjustedCost(player)}));
     runAllActions(game);
 
     expect(player.megaCredits).eq(5);
-    expect(player.getTerraformRating()).eq(21);
+    expect(player.terraformRating).eq(21);
     expect(game.getVenusScaleLevel()).eq(2);
   });
 

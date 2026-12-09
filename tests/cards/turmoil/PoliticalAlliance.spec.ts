@@ -14,7 +14,7 @@ describe('PoliticalAlliance', () => {
 
   beforeEach(() => {
     card = new PoliticalAlliance();
-    [game, player/* , player2 */] = testGame(2, {turmoilExtension: true});
+    [game, player/* , player2 */] = testGame(2, {expansions: {turmoil: true}});
     turmoil = game.turmoil!;
   });
 
@@ -32,6 +32,6 @@ describe('PoliticalAlliance', () => {
     expect(card.canPlay(player)).is.true;
 
     card.play(player);
-    expect(player.getTerraformRating()).to.eq(21);
+    expect(player.terraformRating).to.eq(21);
   });
 });

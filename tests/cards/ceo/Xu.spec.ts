@@ -2,10 +2,11 @@ import {expect} from 'chai';
 import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
-import {runAllActions, forceGenerationEnd, cast} from '../../TestingUtils';
+import {runAllActions, forceGenerationEnd} from '../../TestingUtils';
 import {fakeCard} from '../../TestingUtils';
 import {Tag} from '../../../src/common/cards/Tag';
 import {Xu} from '../../../src/server/cards/ceos/Xu';
+import {cast} from '../../../src/common/utils/utils';
 
 
 describe('Xu', () => {
@@ -16,7 +17,7 @@ describe('Xu', () => {
 
   beforeEach(() => {
     card = new Xu();
-    [game, player, player2] = testGame(2, {ceoExtension: true, venusNextExtension: true});
+    [game, player, player2] = testGame(2, {expansions: {ceo: true, venus: true}});
     player.playedCards.push(card);
     player.megaCredits = 0;
     player2.megaCredits = 0;

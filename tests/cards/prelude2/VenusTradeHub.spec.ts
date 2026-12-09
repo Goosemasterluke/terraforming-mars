@@ -5,7 +5,7 @@ import {testGame} from '../../TestGame';
 import {TestPlayer} from '../../TestPlayer';
 import {IGame} from '../../../src/server/IGame';
 import {Luna} from '../../../src/server/colonies/Luna';
-import {cast} from '../../TestingUtils';
+import {cast} from '@/common/utils/utils';
 
 describe('VenusTradeHub', () => {
   let card: VenusTradeHub;
@@ -14,7 +14,7 @@ describe('VenusTradeHub', () => {
 
   beforeEach(() => {
     card = new VenusTradeHub();
-    [game, player] = testGame(2, {coloniesExtension: true});
+    [game, player] = testGame(2, {expansions: {colonies: true}});
   });
 
   it('canPlay', () => {

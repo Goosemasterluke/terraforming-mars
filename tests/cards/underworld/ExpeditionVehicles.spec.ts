@@ -1,8 +1,9 @@
 import {expect} from 'chai';
 import {ExpeditionVehicles} from '../../../src/server/cards/underworld/ExpeditionVehicles';
 import {testGame} from '../../TestGame';
-import {addCity} from '../../TestingUtils';
+import {addCity, addOcean} from '../../TestingUtils';
 import {TileType} from '../../../src/common/TileType';
+import {Phase} from '../../../src/common/Phase';
 
 describe('ExpeditionVehicles', () => {
   const onTilePlacedRuns = [
@@ -14,7 +15,7 @@ describe('ExpeditionVehicles', () => {
   for (const run of onTilePlacedRuns) {
     it('onTilePlaced ' + run.idx, () => {
       const card = new ExpeditionVehicles();
-      const [game, player, player2] = testGame(2, {underworldExpansion: true});
+      const [game, player, player2] = testGame(2, {expansions: {underworld: true}});
 
       const spaces = game.board.getAvailableSpacesOnLand(player);
       const neighbor = spaces[0];
@@ -28,6 +29,42 @@ describe('ExpeditionVehicles', () => {
 
       addCity(run.self ? player : player2, space.id);
       expect(player.cardsInHand).has.length(run.expected.cardsInHand);
+    });
+  }
+
+  it('A neutral cube is not an adjacent tile', () => {
+    const card = new ExpeditionVehicles();
+    const [game, player] = testGame(2, {expansions: {underworld: true}});
+
+    const spaces = game.board.getAvailableSpacesOnLand(player);
+    const neighbor = spaces[0];
+    const space = game.board.getAdjacentSpaces(neighbor)[0];
+
+    neighbor.cube = 'martian-nature-wonders';
+
+    player.playedCards.push(card);
+
+    addCity(player, space.id);
+    expect(player.cardsInHand).has.length(1);
+  });
+
+  for (const run of [
+    {phase: Phase.ACTION, expected: 1},
+    {phase: Phase.SOLAR, expected: 0},
+  ] as const) {
+    it('Does not draw during WGT' + JSON.stringify(run), () => {
+      const card = new ExpeditionVehicles();
+      const [game, player] = testGame(2, {expansions: {underworld: true}});
+
+      const spaces = game.board.getAvailableSpacesForOcean(player);
+      const space = spaces[0];
+
+      player.playedCards.push(card);
+
+      game.phase = run.phase;
+      addOcean(player, space.id);
+
+      expect(player.cardsInHand).has.length(run.expected);
     });
   }
 });

@@ -1,8 +1,9 @@
 import {expect} from 'chai';
 import {CloudTourism} from '../../../src/server/cards/prelude2/CloudTourism';
 import {testGame} from '../../TestGame';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {EarthEmbassy} from '../../../src/server/cards/moon/EarthEmbassy';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('CloudTourism', () => {
   const playTests = [
@@ -44,7 +45,7 @@ describe('CloudTourism', () => {
   for (const run of earthEmbassyPlayTests) {
     it('play, compatible with earth embassy ' + JSON.stringify(run), () => {
       const card = new CloudTourism();
-      const [game, player] = testGame(1, {moonExpansion: true});
+      const [game, player] = testGame(1, {expansions: {moon: true}});
 
       if (run.played) {
         player.playedCards.push(new EarthEmbassy());

@@ -5,8 +5,9 @@ import {TestPlayer} from '../../TestPlayer';
 import {SpaceType} from '../../../src/common/boards/SpaceType';
 import {TileType} from '../../../src/common/TileType';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
-import {cast, maxOutOceans, runAllActions, setOxygenLevel, setTemperature, testRedsCosts} from '../../TestingUtils';
+import {maxOutOceans, runAllActions, setOxygenLevel, setTemperature, testRedsCosts} from '../../TestingUtils';
 import {testGame} from '../../TestGame';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('SmallComet', () => {
   let card: SmallComet;
@@ -21,7 +22,7 @@ describe('SmallComet', () => {
   });
 
   it('play', () => {
-    expect(player.getTerraformRating()).eq(20);
+    expect(player.terraformRating).eq(20);
     expect(player.game.getTemperature()).eq(-30);
     player.plants = 5;
     player2.plants = 15;
@@ -41,7 +42,7 @@ describe('SmallComet', () => {
 
     runAllActions(game);
 
-    expect(player.getTerraformRating()).eq(23);
+    expect(player.terraformRating).eq(23);
     expect(player.game.getTemperature()).eq(-28);
     expect(player.game.getOxygenLevel()).eq(1);
     expect(player.plants).eq(3);
@@ -63,7 +64,7 @@ describe('SmallComet', () => {
 
   for (const run of redsRuns) {
     it('Works with reds ' + JSON.stringify(run), () => {
-      const [game, player, player2] = testGame(2, {turmoilExtension: true});
+      const [game, player, player2] = testGame(2, {expansions: {turmoil: true}});
       maxOutOceans(player2, run.oceans);
       setTemperature(game, run.temperature);
       setOxygenLevel(game, run.oxygen);

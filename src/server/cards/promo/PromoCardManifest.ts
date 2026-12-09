@@ -1,6 +1,7 @@
 import {CardName} from '../../../common/cards/CardName';
 import {ModuleManifest} from '../ModuleManifest';
 import {Advertising} from './Advertising';
+import {AlbedoPlants} from './AlbedoPlants';
 import {AntidesertificationTechniques} from './AntidesertificationTechniques';
 import {AqueductSystems} from './AqueductSystems';
 import {ArcadianCommunities} from './ArcadianCommunities';
@@ -11,6 +12,7 @@ import {AstraMechanica} from './AstraMechanica';
 import {Astrodrill} from './Astrodrill';
 import {BactoviralResearch} from './BactoviralResearch';
 import {BioPrintingFacility} from './BioPrintingFacility';
+import {BoomTown} from './BoomTown';
 import {CarbonNanosystems} from './CarbonNanosystems';
 import {Casinos} from './Casinos';
 import {CityParks} from './CityParks';
@@ -26,13 +28,14 @@ import {DiversitySupport} from './DiversitySupport';
 import {DoubleDown} from './DoubleDown';
 import {DuskLaserMining} from './DuskLaserMining';
 import {EnergyMarket} from './EnergyMarket';
+import {EstablishedMethods} from './EstablishedMethods';
 import {Factorum} from './Factorum';
 import {FieldCappedCity} from './FieldCappedCity';
 import {FloydContinuum} from './FloydContinuum';
 import {GiantSolarCollector} from './GiantSolarCollector';
 import {GreatDamPromo} from './GreatDamPromo';
 import {Harvest} from './Harvest';
-// import {HeadStart} from './HeadStart';
+import {HeadStart} from './HeadStart';
 import {HermeticOrderOfMars} from './HermeticOrderofMars';
 import {HiTechLab} from './HiTechLab';
 import {HomeostasisBureau} from './HomeostasisBureau';
@@ -60,11 +63,14 @@ import {OutdoorSports} from './OutdoorSports';
 import {Penguins} from './Penguins';
 import {PharmacyUnion} from './PharmacyUnion';
 import {Philares} from './Philares';
+import {PolderTechDutch} from './PolderTechDutch';
 import {Potatoes} from './Potatoes';
 import {ProjectInspection} from './ProjectInspection';
 import {ProtectedGrowth} from './ProtectedGrowth';
 import {Psyche} from './16Psyche';
 import {PublicBaths} from './PublicBaths';
+import {PublicPlans} from './PublicPlans';
+import {QuantumResearch} from './QuantumResearch';
 import {Recyclon} from './Recyclon';
 import {RedShips} from './RedShips';
 import {RegoPlastics} from './RegoPlastics';
@@ -77,6 +83,8 @@ import {SoilEnrichment} from './SoilEnrichment';
 import {SolarLogistics} from './SolarLogistics';
 import {Splice} from './Splice';
 import {StanfordTorus} from './StanfordTorus';
+import {StaticHarvesting} from './StaticHarvesting';
+import {SterlingVents} from './SterlingVents';
 import {StJosephOfCupertinoMission} from './StJosephOfCupertinoMission';
 import {SubCrustMeasurements} from './SubCrustMeasurements';
 import {Supercapacitors} from './Supercapacitors';
@@ -88,6 +96,9 @@ import {StrategicBasePlanning} from './StrategicBasePlanning';
 import {Hospitals} from './Hospitals';
 import {NewHolland} from './NewHolland';
 import {Vermin} from './Vermin';
+import {WeatherBalloons} from './WeatherBalloons';
+import {ShipmentToEarth} from './ShipmentToEarth';
+
 
 export const PROMO_CARD_MANIFEST = new ModuleManifest({
   module: 'promo',
@@ -161,7 +172,13 @@ export const PROMO_CARD_MANIFEST = new ModuleManifest({
     [CardName.PUBLIC_BATHS]: {Factory: PublicBaths},
     [CardName.PROTECTED_GROWTH]: {Factory: ProtectedGrowth},
     [CardName.NEW_HOLLAND]: {Factory: NewHolland},
+    [CardName.QUANTUM_RESEARCH]: {Factory: QuantumResearch},
     [CardName.VERMIN]: {Factory: Vermin},
+    [CardName.PUBLIC_PLANS]: {Factory: PublicPlans},
+    [CardName.STATIC_HARVESTING]: {Factory: StaticHarvesting},
+    [CardName.WEATHER_BALLOONS]: {Factory: WeatherBalloons},
+    [CardName.STERLING_VENTS]: {Factory: SterlingVents},
+    [CardName.SHIPMENT_TO_EARTH]: {Factory: ShipmentToEarth},
   },
 
   preludeCards: {
@@ -169,11 +186,13 @@ export const PROMO_CARD_MANIFEST = new ModuleManifest({
     [CardName.MERGER]: {Factory: Merger},
     [CardName.CORPORATE_ARCHIVES]: {Factory: CorporateArchives},
     [CardName.DOUBLE_DOWN]: {Factory: DoubleDown, compatibility: 'prelude'},
-    // [CardName.HEAD_START]: {Factory: HeadStart}, // Head Start is disabled because it's not working well.
+    [CardName.HEAD_START]: {Factory: HeadStart},
     [CardName.ANTI_DESERTIFICATION_TECHNIQUES]: {Factory: AntidesertificationTechniques},
-    // [CardName.ESTABLISHED_METHODS]: {Factory: EstablishedMethods}, // X54
+    [CardName.ESTABLISHED_METHODS]: {Factory: EstablishedMethods},
     [CardName.GIANT_SOLAR_COLLECTOR]: {Factory: GiantSolarCollector, compatibility: 'venus'},
     [CardName.STRATEGIC_BASE_PLANNING]: {Factory: StrategicBasePlanning, compatibility: 'colonies'},
+    [CardName.ALBEDO_PLANTS]: {Factory: AlbedoPlants},
+    [CardName.BOOM_TOWN]: {Factory: BoomTown},
   },
 
   cardsToRemove: [
@@ -192,5 +211,6 @@ export const PROMO_CARD_MANIFEST = new ModuleManifest({
     [CardName.SPLICE]: {Factory: Splice},
     [CardName.TYCHO_MAGNETICS]: {Factory: TychoMagnetics},
     [CardName.KUIPER_COOPERATIVE]: {Factory: KuiperCooperative},
+    [CardName.POLDERTECH_DUTCH]: {Factory: PolderTechDutch},
   },
 });

@@ -9,8 +9,9 @@ import {AndOptions} from '../../src/server/inputs/AndOptions';
 import {SelectColony} from '../../src/server/inputs/SelectColony';
 import {SelectCard} from '../../src/server/inputs/SelectCard';
 import {IProjectCard} from '../../src/server/cards/IProjectCard';
+import {isIStandardProjectCard} from '../../src/server/cards/IStandardProjectCard';
 import {MAX_COLONY_TRACK_POSITION} from '../../src/common/constants';
-import {cast, formatMessage, runAllActions, setRulingParty} from '../TestingUtils';
+import {formatMessage, runAllActions, setRulingParty} from '../TestingUtils';
 import {TestPlayer} from '../TestPlayer';
 import {CardName} from '../../src/common/cards/CardName';
 import {Pallas} from '../../src/server/cards/community/Pallas';
@@ -23,11 +24,15 @@ import {Venus} from '../../src/server/cards/community/Venus';
 import {PartyName} from '../../src/common/turmoil/PartyName';
 import {L1TradeTerminal} from '../../src/server/cards/prelude2/L1TradeTerminal';
 import {Mercury} from '../../src/server/cards/community/Mercury';
+import {cast} from '@/common/utils/utils';
 
 function isBuildColonyStandardProjectAvailable(player: TestPlayer) {
-  const options = cast(player.getStandardProjectOption(), SelectCard);
-  const colonyOptionIdx = options.cards.findIndex((card) => card.name === CardName.BUILD_COLONY_STANDARD_PROJECT);
-  return options.config.enabled![colonyOptionIdx];
+  const options = player.getStandardProjectOption();
+  const card = options.cards.find((card) => card.name === CardName.BUILD_COLONY_STANDARD_PROJECT);
+  if (card === undefined) {
+    return false;
+  }
+  return isIStandardProjectCard(card) ? card.canAct(player) : false;
 }
 
 function isTradeWithColonyActionAvailable(player: IPlayer) {
@@ -53,7 +58,7 @@ describe('Colony', () => {
 
   beforeEach(() => {
     [game, player, player2, player3, player4] = testGame(4, {
-      coloniesExtension: true,
+      expansions: {colonies: true},
       customColoniesList: [
         ColonyName.LUNA,
         ColonyName.PLUTO,
@@ -158,17 +163,23 @@ describe('Colony', () => {
     expect(luna.trackPosition).to.eq(0);
   });
 
-  it('Should trade', () => {
-    // TODO (Lynesth): Do this better with next colony refactor PR
-    const income = [1, 2, 4, 7, 10, 13, 17];
-    for (let i = 0; i <= MAX_COLONY_TRACK_POSITION; i++) {
+  for (const run of [
+    {position: 0, expected: 1},
+    {position: 1, expected: 2},
+    {position: 2, expected: 4},
+    {position: 3, expected: 7},
+    {position: 4, expected: 10},
+    {position: 5, expected: 13},
+    {position: 6, expected: 17},
+  ] as const) {
+    it('Should trade ' + JSON.stringify(run), () => {
       player.megaCredits = 0;
-      luna.trackPosition = i;
+      luna.trackPosition = run.position;
       luna.trade(player);
       runAllActions(game);
-      expect(player.megaCredits).to.eq(income[i]);
-    }
-  });
+      expect(player.megaCredits).to.eq(run.expected);
+    });
+  }
 
   it('Should give trade bonus to players with colonies only', () => {
     // No colonies
@@ -266,7 +277,7 @@ describe('Colony', () => {
   });
 
   it('Should let players build on Venus when Reds are in power.', () => {
-    [game, player, player2] = testGame(2, {coloniesExtension: true, venusNextExtension: true, turmoilExtension: true});
+    [game, player, player2] = testGame(2, {expansions: {colonies: true, venus: true, turmoil: true}});
     const venus = new Venus();
     game.colonies = [venus];
     game.colonies.push(venus);
@@ -286,7 +297,7 @@ describe('Colony', () => {
   });
 
   it('Should let players build on Europa when Reds are in power.', () => {
-    [game, player, player2] = testGame(2, {coloniesExtension: true, venusNextExtension: true, turmoilExtension: true});
+    [game, player, player2] = testGame(2, {expansions: {colonies: true, venus: true, turmoil: true}});
     const europa = new Europa();
     game.colonies = [europa];
     game.colonies.push(europa);
@@ -389,21 +400,21 @@ describe('Colony', () => {
   });
 
   it('usesTradeFleet', () => {
-    expect(player.colonies.tradesThisGeneration).eq(0);
+    expect(player.colonies.usedTradeFleets).eq(0);
     luna.trade(player);
-    expect(player.colonies.tradesThisGeneration).eq(1);
+    expect(player.colonies.usedTradeFleets).eq(1);
 
     luna.trade(player, {});
-    expect(player.colonies.tradesThisGeneration).eq(2);
+    expect(player.colonies.usedTradeFleets).eq(2);
 
     luna.trade(player, {usesTradeFleet: false});
-    expect(player.colonies.tradesThisGeneration).eq(2);
+    expect(player.colonies.usedTradeFleets).eq(2);
 
     luna.trade(player, {usesTradeFleet: true});
-    expect(player.colonies.tradesThisGeneration).eq(3);
+    expect(player.colonies.usedTradeFleets).eq(3);
   });
 
-  it('../../../src if player should move the track', () => {
+  it('if player should move the track', () => {
     const l1TradeTerminal = new L1TradeTerminal();
     cast(l1TradeTerminal.play(player), undefined);
     // Mercury has different rewards, so the player will want to choose how far up to move the track.
@@ -422,7 +433,7 @@ describe('Colony', () => {
     io.isActive = true;
     io.colonies = ['p1', 'p2', 'p3'];
     io.trackPosition = 3;
-    io.visitor = 'p4';
+    io.visitors = ['p4'];
 
     const pallas = new Pallas();
     pallas.isActive = true;
@@ -437,18 +448,25 @@ describe('Colony', () => {
     expect(colonies[0].isActive).is.true;
     expect(colonies[0].colonies).deep.eq(['p1', 'p2', 'p3']);
     expect(colonies[0].trackPosition).eq(3);
-    expect(colonies[0].visitor).eq('p4');
+    expect(colonies[0].visitors).deep.eq(['p4']);
 
     expect(colonies[1].name).eq(ColonyName.PALLAS);
     expect(colonies[1].isActive).is.true;
     expect(colonies[1].colonies).is.empty;
     expect(colonies[1].trackPosition).eq(1);
-    expect(colonies[1].visitor).is.undefined;
+    expect(colonies[1].visitors).is.empty;
 
     expect(colonies[2].name).eq(ColonyName.EUROPA);
     expect(colonies[2].isActive).is.false;
     expect(colonies[2].colonies).is.empty;
     expect(colonies[2].trackPosition).eq(1);
-    expect(colonies[2].visitor).is.undefined;
+    expect(colonies[2].visitors).is.empty;
+  });
+
+  it('deserializing a single visitor', () => {
+    const json = {...new Io().serialize(), visitors: undefined, visitor: 'p4' as const};
+    const colony = ColonyDeserializer.deserialize(json);
+
+    expect(colony?.visitors).deep.eq(['p4']);
   });
 });

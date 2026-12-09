@@ -14,7 +14,7 @@ describe('MicrosingularityPlant', () => {
   let moonData: MoonData;
 
   beforeEach(() => {
-    [game, player] = testGame(1, {moonExpansion: true});
+    [game, player] = testGame(1, {expansions: {moon: true}});
     card = new MicrosingularityPlant();
     moonData = MoonExpansion.moonData(game);
   });
@@ -28,10 +28,10 @@ describe('MicrosingularityPlant', () => {
 
     space1.tile = {tileType: TileType.MOON_HABITAT};
     space2.tile = {tileType: TileType.MOON_HABITAT};
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     space2.tile = {tileType: TileType.MOON_ROAD};
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
   });
 
   it('play', () => {

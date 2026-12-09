@@ -16,8 +16,7 @@ export class SaturnSystems extends CorporationCard implements ICorporationCard {
       startingMegaCredits: 42,
 
       behavior: {
-        // The 1MC is for the card effect related to itself.
-        production: {titanium: 1, megacredits: 1},
+        production: {titanium: 1},
       },
 
       metadata: {
@@ -36,15 +35,14 @@ export class SaturnSystems extends CorporationCard implements ICorporationCard {
     });
   }
 
-  public onCardPlayed(player: IPlayer, card: ICard) {
-    for (const tag of card.tags) {
-      if (tag === Tag.JOVIAN) {
-        player.game.getCardPlayerOrThrow(this.name).production.add(Resource.MEGACREDITS, 1, {log: true});
-      }
-    }
+  public onCardPlayedByAnyPlayer(thisCardOwner: IPlayer, card: ICard) {
+    const count = thisCardOwner.tags.cardTagCount(card, Tag.JOVIAN);
+    thisCardOwner.production.add(Resource.MEGACREDITS, count, {log: true, from: {card: this}});
   }
 
-  public onCorpCardPlayed(player: IPlayer, card: ICorporationCard) {
-    this.onCardPlayed(player, card);
+  public onNonCardTagAddedByAnyPlayer(cardOwner: IPlayer, tag: Tag) {
+    if (tag === Tag.JOVIAN) {
+      cardOwner.production.add(Resource.MEGACREDITS, 1, {log: true, from: {card: this}});
+    }
   }
 }

@@ -1,6 +1,7 @@
 import {IceAsteroid} from '../../../src/server/cards/base/IceAsteroid';
 import {testGame} from '../../TestGame';
-import {cast, maxOutOceans, testRedsCosts} from '../../TestingUtils';
+import {maxOutOceans, testRedsCosts} from '../../TestingUtils';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('IceAsteroid', () => {
   it('Should play', () => {
@@ -19,7 +20,7 @@ describe('IceAsteroid', () => {
   for (const run of redsRuns) {
     it('Works with reds ' + JSON.stringify(run), () => {
       const card = new IceAsteroid();
-      const [/* game */, player, player2] = testGame(2, {turmoilExtension: true});
+      const [/* game */, player, player2] = testGame(2, {expansions: {turmoil: true}});
       maxOutOceans(player2, run.oceans);
       testRedsCosts(() => player.canPlay(card), player, card.cost, run.expected);
     });

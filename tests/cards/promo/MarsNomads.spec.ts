@@ -2,7 +2,8 @@ import {expect} from 'chai';
 import {TestPlayer} from '../../TestPlayer';
 import {IGame} from '../../../src/server/IGame';
 import {testGame} from '../../TestGame';
-import {cast, churn, runAllActions} from '../../TestingUtils';
+import {churn, runAllActions, setRulingParty, setTemperature} from '../../TestingUtils';
+import {PartyName} from '../../../src/common/turmoil/PartyName';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {MarsNomads} from '../../../src/server/cards/promo/MarsNomads';
 import {Networker} from '../../../src/server/milestones/Networker';
@@ -14,7 +15,12 @@ import {Philares} from '../../../src/server/cards/promo/Philares';
 import {EmptyBoard} from '../../testing/EmptyBoard';
 import {LandClaim} from '../../../src/server/cards/base/LandClaim';
 import {MiningGuild} from '../../../src/server/cards/corporation/MiningGuild';
+import {GeologicalExpedition} from '../../../src/server/cards/pathfinders/GeologicalExpedition';
+import {Steelaris} from '../../../src/server/cards/pathfinders/Steelaris';
+import {CuriosityII} from '../../../src/server/cards/community/CuriosityII';
+import {ExpeditionVehicles} from '../../../src/server/cards/underworld/ExpeditionVehicles';
 import {intersection} from '../../../src/common/utils/utils';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('MarsNomads', () => {
   let card: MarsNomads;
@@ -25,7 +31,7 @@ describe('MarsNomads', () => {
 
   beforeEach(() => {
     card = new MarsNomads();
-    [game, player, player2] = testGame(2, {aresExtension: true});
+    [game, player, player2] = testGame(2, {expansions: {ares: true}});
     board = game.board;
   });
 
@@ -69,7 +75,7 @@ describe('MarsNomads', () => {
     game.nomadSpace = space.id;
 
     const selectSpace = cast(card.action(player), SelectSpace);
-    expect(selectSpace.spaces.map((s) => s.id)).to.have.members(['19', '27']);
+    expect(selectSpace.spaces.map((s) => s.id)).to.have.members(['12', '18', '20', '26', '27']);
   });
 
   it('Nomads only moves to empty spaces', () => {
@@ -77,13 +83,13 @@ describe('MarsNomads', () => {
     const space = board.getAvailableSpacesOnLand(player)[12];
     game.nomadSpace = space.id;
 
-    const space19 = board.getSpaceOrThrow('19');
+    const space20 = board.getSpaceOrThrow('20');
 
-    expect(cast(card.action(player), SelectSpace).spaces).to.contain(space19);
+    expect(cast(card.action(player), SelectSpace).spaces).to.contain(space20);
 
-    game.simpleAddTile(player, space19, {tileType: TileType.GREENERY});
+    game.simpleAddTile(player, space20, {tileType: TileType.GREENERY});
 
-    expect(cast(card.action(player), SelectSpace).spaces).to.not.contain(space19);
+    expect(cast(card.action(player), SelectSpace).spaces).to.not.contain(space20);
   });
 
   it('Action does not gets adjacency bonus', () => {
@@ -136,6 +142,51 @@ describe('MarsNomads', () => {
     expect(player.megaCredits).to.eq(2);
   });
 
+  for (const run of [
+    {bonus: SpaceBonus.OCEAN, megaCredits: 5, expected: false},
+    {bonus: SpaceBonus.OCEAN, megaCredits: 6, expected: true},
+    {bonus: SpaceBonus.TEMPERATURE, megaCredits: 3, expected: false},
+    {bonus: SpaceBonus.TEMPERATURE, megaCredits: 4, expected: true},
+    {bonus: SpaceBonus.TEMPERATURE, megaCredits: 0, temperature: 8, expected: true},
+  ] as const) {
+    it('Destination filtered by placement-bonus affordability (Bug #7326) ' + JSON.stringify(run), () => {
+      const nomadSpace = board.getAvailableSpacesOnLand(player)[12];
+      game.nomadSpace = nomadSpace.id;
+      const destinationSpace = game.board.getAdjacentSpaces(nomadSpace).find((s) => s.spaceType === SpaceType.LAND)!;
+      destinationSpace.bonus = [run.bonus];
+      if (run.temperature) {
+        setTemperature(game, run.temperature);
+      }
+      player.megaCredits = run.megaCredits;
+
+      const spaces = cast(card.action(player), SelectSpace).spaces;
+      expect(spaces.includes(destinationSpace)).to.eq(run.expected);
+    });
+  }
+
+  for (const run of [
+    {bonus: SpaceBonus.OCEAN, mc: 8, expected: false},
+    {bonus: SpaceBonus.OCEAN, mc: 9, expected: true},
+    {bonus: SpaceBonus.TEMPERATURE, mc: 6, expected: false},
+    {bonus: SpaceBonus.TEMPERATURE, mc: 7, expected: true},
+  ] as const) {
+    it('Destination filter includes Reds TR tax' + JSON.stringify(run), () => {
+      const [game, player] = testGame(2, {expansions: {turmoil: true}});
+      const card = new MarsNomads();
+      const board = game.board;
+      setRulingParty(game, PartyName.REDS);
+
+      const nomadSpace = board.getAvailableSpacesOnLand(player)[12];
+      game.nomadSpace = nomadSpace.id;
+      const destinationSpace = board.getAdjacentSpaces(nomadSpace).find((s) => s.spaceType === SpaceType.LAND)!;
+      destinationSpace.bonus = [run.bonus];
+      player.megaCredits = run.mc;
+
+      const selectSpace = cast(card.action(player), SelectSpace);
+      expect(selectSpace.spaces.includes(destinationSpace)).to.eq(run.expected);
+    });
+  }
+
   it('Can make initial placement on an ocean bonus space even without the money (Bug #6479)', () => {
     player.megaCredits = 0;
     const space3 = game.board.getSpaceOrThrow('03');
@@ -147,14 +198,14 @@ describe('MarsNomads', () => {
     selectSpace.cb(space3);
     runAllActions(game);
     cast(player.popWaitingFor(), undefined);
-    expect(player.getTerraformRating()).eq(20);
+    expect(player.terraformRating).eq(20);
 
     space3.bonus = [SpaceBonus.TEMPERATURE];
     selectSpace.cb(space3);
     runAllActions(game);
     cast(player.popWaitingFor(), undefined);
     expect(game.getTemperature()).eq(-30);
-    expect(player.getTerraformRating()).eq(20);
+    expect(player.terraformRating).eq(20);
   });
 
   it('Compatible with Land Claim on placement', () => {
@@ -197,7 +248,7 @@ describe('MarsNomads', () => {
     beforeEach(() => {
       game.board = EmptyBoard.newInstance();
       philares = new Philares();
-      player2.corporations.push(philares);
+      player2.playedCards.push(philares);
     });
 
     it('Placement does not trigger Philares', () => {
@@ -238,7 +289,7 @@ describe('MarsNomads', () => {
     beforeEach(() => {
       game.board = EmptyBoard.newInstance();
       miningGuild = new MiningGuild();
-      player.corporations.push(miningGuild);
+      player.playedCards.push(miningGuild);
     });
 
     it('Placement does not trigger Mining Guild', () => {
@@ -269,6 +320,143 @@ describe('MarsNomads', () => {
       expect(game.nomadSpace).eq(space.id);
       expect(player.steel).eq(1);
       expect(player.production.steel).eq(0);
+    });
+  });
+
+  it('Move triggers Geological Expedition bonus', () => {
+    game.board = EmptyBoard.newInstance();
+    const geologicalExpedition = new GeologicalExpedition();
+    player.playedCards.push(geologicalExpedition);
+
+    const firstSpace = game.board.getSpaceOrThrow('05');
+    const space = game.board.getSpaceOrThrow('04');
+    game.nomadSpace = firstSpace.id;
+
+    space.bonus = [SpaceBonus.STEEL];
+    const selectSpace = cast(card.action(player), SelectSpace);
+    expect(selectSpace.spaces).contains(space);
+    selectSpace.cb(space);
+    runAllActions(game);
+
+    // Player gets 1 steel from placement bonus + 1 steel from Geological Expedition
+    expect(player.steel).eq(2);
+  });
+
+  it('Move to empty bonus space grants 1 steel from Geological Expedition', () => {
+    game.board = EmptyBoard.newInstance();
+    const geologicalExpedition = new GeologicalExpedition();
+    player.playedCards.push(geologicalExpedition);
+
+    const firstSpace = game.board.getSpaceOrThrow('05');
+    const space = game.board.getSpaceOrThrow('04');
+    game.nomadSpace = firstSpace.id;
+
+    space.bonus = [];
+    const selectSpace = cast(card.action(player), SelectSpace);
+    expect(selectSpace.spaces).contains(space);
+    selectSpace.cb(space);
+    runAllActions(game);
+
+    // No placement bonus, but Geological Expedition grants 1 steel for empty bonus spaces
+    expect(player.steel).eq(1);
+  });
+
+  it('Compatible with Steelaris', () => {
+    game.board = EmptyBoard.newInstance();
+    const steelaris = new Steelaris();
+    player.playedCards.push(steelaris);
+
+    const firstSpace = game.board.getSpaceOrThrow('05');
+    const space = game.board.getSpaceOrThrow('04');
+    game.nomadSpace = firstSpace.id;
+
+    const selectSpace = cast(card.action(player), SelectSpace);
+    expect(selectSpace.spaces).contains(space);
+    selectSpace.cb(space);
+    runAllActions(game);
+
+    // Move does not trigger Steelaris
+    expect(player.steel).eq(0);
+    expect(player.plants).eq(0);
+  });
+
+  it('Compatible with Curiosity II', () => {
+    game.board = EmptyBoard.newInstance();
+    const curiosityII = new CuriosityII();
+    player.playedCards.push(curiosityII);
+
+    const firstSpace = game.board.getSpaceOrThrow('05');
+    const space = game.board.getSpaceOrThrow('04');
+    game.nomadSpace = firstSpace.id;
+
+    space.bonus = [SpaceBonus.STEEL];
+    const selectSpace = cast(card.action(player), SelectSpace);
+    expect(selectSpace.spaces).contains(space);
+    selectSpace.cb(space);
+    runAllActions(game);
+
+    // Move does not trigger Curiosity II
+    // Only the placement bonus is collected; Curiosity II does not trigger
+    expect(player.steel).eq(1);
+    cast(player.popWaitingFor(), undefined);
+  });
+
+  it('Compatible with Expedition Vehicles', () => {
+    game.board = EmptyBoard.newInstance();
+    const expeditionVehicles = new ExpeditionVehicles();
+    player.playedCards.push(expeditionVehicles);
+
+    const firstSpace = game.board.getSpaceOrThrow('05');
+    const space = game.board.getSpaceOrThrow('04');
+    game.nomadSpace = firstSpace.id;
+
+    // Space is isolated — no adjacent real tiles — but still should not draw a card
+    const selectSpace = cast(card.action(player), SelectSpace);
+    expect(selectSpace.spaces).contains(space);
+    selectSpace.cb(space);
+    runAllActions(game);
+
+    // Expected that move does not trigger Expedition Vehicles.0
+    expect(player.cardsInHand).has.length(0);
+  });
+
+  describe('Compatible with Ares', () => {
+    it('Hazards are selectable but grant nothing', () => {
+      const [game, player] = testGame(2, {expansions: {ares: true}, aresHazards: true});
+
+      const firstSpace = game.board.getSpaceOrThrow('05');
+      const space = game.board.getSpaceOrThrow('04');
+      space.spaceType = SpaceType.LAND;
+      space.tile = {tileType: TileType.EROSION_MILD};
+      space.bonus = [SpaceBonus.STEEL];
+      game.nomadSpace = firstSpace.id;
+
+      const selectSpace = cast(card.action(player), SelectSpace);
+      expect(selectSpace.spaces).contains(space);
+      selectSpace.cb(space);
+      runAllActions(game);
+
+      expect(game.nomadSpace).eq(space.id);
+      expect(player.steel).eq(0);
+    });
+
+    it('Moving onto a hazard does not trigger tile placement policies', () => {
+      const [game, player] = testGame(2, {expansions: {ares: true, turmoil: true}, aresHazards: true});
+      setRulingParty(game, PartyName.GREENS, 'gp02');
+
+      const firstSpace = game.board.getSpaceOrThrow('05');
+      const space = game.board.getSpaceOrThrow('04');
+      space.spaceType = SpaceType.LAND;
+      space.tile = {tileType: TileType.EROSION_MILD};
+      space.bonus = [];
+      game.nomadSpace = firstSpace.id;
+
+      const selectSpace = cast(card.action(player), SelectSpace);
+      selectSpace.cb(space);
+      runAllActions(game);
+
+      // The nomads move a token; no tile is placed, so Greens policy 2 does not pay out.
+      expect(player.plants).eq(0);
     });
   });
 });

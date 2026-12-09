@@ -41,21 +41,34 @@ export class L1TradeTerminal extends Card {
     }
   }
 
+  /* Returns true when adding a resource to `card` could cost its owner VP. */
+  private losesVPFromResources(card: ICard): boolean {
+    // Vermin's VP is 'special', so it can't be detected from its VP declaration.
+    if (card.name === CardName.VERMIN) {
+      return true;
+    }
+    const vp = card.victoryPoints;
+    return typeof vp === 'object' && vp.resourcesHere !== undefined && (vp.each ?? 0) < 0;
+  }
+
   private getEligibleCards(player: IPlayer) {
-    return [...player.getCardsWithResources(), ...player.getSelfReplicatingRobotsTargetCards().filter((card) => card.resourceCount > 0)];
+    return player.getCardsWithResources().concat(
+      player.getSelfReplicatingRobotsTargetCards().filter((card) => card.resourceCount > 0)
+        .filter((c) => c.name !== this.name)); // When L1 Trade Terminal is coming from Self Replicating Robots, it might include itself.
   }
 
   public override bespokeCanPlay(player: IPlayer): boolean {
     const cards = this.getEligibleCards(player);
     if (cards.length === 0) {
-      this.warnings.add('noMatchingCards');
+      this.addWarning('noMatchingCards');
     }
     return true;
   }
 
   public override bespokePlay(player: IPlayer): PlayerInput | undefined {
     const cards = this.getEligibleCards(player);
-    if (cards.length <= 3) {
+
+    if (cards.length <= 3 && !cards.some(this.losesVPFromResources)) {
       this.addResources(player, cards);
       return undefined;
     }

@@ -18,7 +18,7 @@ describe('Naomi', () => {
 
   beforeEach(() => {
     card = new Naomi();
-    [game, player, player2] = testGame(2, {ceoExtension: true, coloniesExtension: true});
+    [game, player, player2] = testGame(2, {expansions: {ceo: true, colonies: true}});
     // Setup some colonies that can be built independently of cards
     game.colonies = [new Callisto(), new Ceres()];
   });
@@ -31,7 +31,7 @@ describe('Naomi', () => {
   ] as const;
   for (const run of onColonyAddedRuns) {
     it('Gains 2 energy and 2 M€ when building a colony ' + JSON.stringify(run), () => {
-      const players = game.getPlayers();
+      const players = game.players;
       players[0].playedCards.push(card);
 
       expect(player.stock.asUnits()).deep.eq(Units.of({}));

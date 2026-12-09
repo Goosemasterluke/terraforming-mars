@@ -4,7 +4,7 @@ import {Resource} from '../../../common/Resource';
 import {CardName} from '../../../common/cards/CardName';
 import {CardRenderer} from '../render/CardRenderer';
 import {Size} from '../../../common/cards/render/Size';
-import {all} from '../Options';
+import {all, uppercase} from '../Options';
 import {ICorporationCard} from '../corporation/ICorporationCard';
 
 export class MonsInsurance extends CorporationCard implements ICorporationCard {
@@ -27,8 +27,8 @@ export class MonsInsurance extends CorporationCard implements ICorporationCard {
           b.corpBox('effect', (cb) => {
             cb.vSpace(Size.SMALL);
             cb.effect('When a player causes another player to decrease production or lose resources, pay 3M€ to the victim, or as much as possible.', (eb) => {
-              eb.production((pb) => pb.wild(1, {all})).or().minus().wild(1, {all});
-              eb.startEffect.text('pay', Size.SMALL, true).megacredits(3);
+              eb.production((pb) => pb.wild(1, {all})).or().wild(-1, {all});
+              eb.startEffect.text('pay', {size: Size.SMALL, uppercase}).megacredits(3);
             });
           });
         }),
@@ -37,28 +37,30 @@ export class MonsInsurance extends CorporationCard implements ICorporationCard {
   }
 
   public override bespokePlay(player: IPlayer) {
-    for (const p of player.getOpponents()) {
+    for (const p of player.opponents) {
       p.production.add(Resource.MEGACREDITS, -2, {log: true});
     }
-    player.game.monsInsuranceOwner = player.id;
+    player.game.monsInsuranceOwner = player;
     return undefined;
   }
 
-  // When `insured` is undefined, it's the neutral player.
+  // When `claimant` is undefined, it's the neutral player.
   public payDebt(player: IPlayer, claimant : IPlayer | undefined) {
     if (player !== claimant) {
       const retribution = Math.min(player.megaCredits, 3);
-      if (claimant) claimant.megaCredits += retribution;
+      if (claimant) {
+        claimant.megaCredits += retribution;
+      }
       player.stock.deduct(Resource.MEGACREDITS, retribution);
       if (retribution > 0) {
         if (claimant !== undefined) {
-          player.game.log('${0} received ${1} M€ from ${2} owner (${3})', (b) =>
+          player.game.log('${0} received ${1}:r:mc: from ${2} owner (${3})', (b) =>
             b.player(claimant)
               .number(retribution)
               .cardName(CardName.MONS_INSURANCE)
               .player(player));
         } else {
-          player.game.log('Neutral player received ${0} M€ from ${1} owner (${2})', (b) =>
+          player.game.log('Neutral player received ${0}:r:mc: from ${1} owner (${2})', (b) =>
             b.number(retribution)
               .cardName(CardName.MONS_INSURANCE)
               .player(player));

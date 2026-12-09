@@ -1,11 +1,12 @@
 import {expect} from 'chai';
 import {Comet} from '../../../src/server/cards/base/Comet';
 import {IGame} from '../../../src/server/IGame';
-import {cast, maxOutOceans} from '../../TestingUtils';
+import {maxOutOceans, runAllActions} from '../../TestingUtils';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestingUtils';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('Comet', () => {
   let card: Comet;
@@ -29,7 +30,7 @@ describe('Comet', () => {
 
     const selectSpace = cast(game.deferredActions.pop()!.execute(), SelectSpace);
     selectSpace.cb(selectSpace.spaces[0]);
-    expect(player.getTerraformRating()).to.eq(22);
+    expect(player.terraformRating).to.eq(22);
 
     const orOptions = cast(game.deferredActions.pop()!.execute(), OrOptions);
     orOptions.options[0].cb();
@@ -41,8 +42,8 @@ describe('Comet', () => {
     player.plants = 8;
 
     card.play(player);
-    const input = game.deferredActions.peek()!.execute();
-    expect(input).is.undefined;
+    runAllActions(game);
+    cast(player.popWaitingFor(), undefined);
 
     expect(player.plants).to.eq(8); // self plants are not removed
     expect(game.getTemperature()).to.eq(-28);

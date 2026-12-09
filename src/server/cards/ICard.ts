@@ -2,7 +2,7 @@ import {CardType} from '../../common/cards/CardType';
 import {IProjectCard} from './IProjectCard';
 import {Space} from '../boards/Space';
 import {PlayerInput} from '../PlayerInput';
-import {IPlayer} from '../IPlayer';
+import {CanAffordOptions, IPlayer} from '../IPlayer';
 import {Tag} from '../../common/cards/Tag';
 import {CardResource} from '../../common/CardResource';
 import {CardName} from '../../common/cards/CardName';
@@ -10,7 +10,7 @@ import {CardMetadata} from '../../common/cards/CardMetadata';
 import {GlobalParameter} from '../../common/GlobalParameter';
 import {BoardType} from '../boards/BoardType';
 import {CardDiscount} from '../../common/cards/Types';
-import {IVictoryPoints} from '../../common/cards/IVictoryPoints';
+import {CountableVictoryPoints} from '../../common/cards/CountableVictoryPoints';
 import {TileType} from '../../common/TileType';
 import {Behavior} from '../behavior/Behavior';
 import {TRSource} from '../../common/cards/TRSource';
@@ -21,6 +21,9 @@ import {IStandardProjectCard} from './IStandardProjectCard';
 import {Warning} from '../../common/cards/Warning';
 import {Resource} from '../../common/Resource';
 import {Units} from '../../common/Units';
+import {SerializedCard} from '../SerializedCard';
+import {UndergroundResourceToken} from '../../common/underworld/UndergroundResourceToken';
+import {isObject} from '@/common/utils/utils';
 
 /*
  * Represents a card which has an action that itself allows a player
@@ -34,19 +37,17 @@ export interface IHasCheckLoops {
   getCheckLoops(): number;
 }
 
-export function isIHasCheckLoops(object: any): object is IHasCheckLoops {
-  return object.getCheckLoops !== undefined;
+export function isIHasCheckLoops(object: unknown): object is IHasCheckLoops {
+  return isObject(object) && 'getCheckLoops' in object && typeof object.getCheckLoops === 'function';
 }
 
 /** Defines how ICard.getVictoryPoints works. */
 export type GetVictoryPointsContext = 'default' | 'projectWorkshop';
 
-// TODO(kberg): Move this out of ICard.
-export type IdentificationTrigger = 'normal' | 'excavation' | 'tile';
-
 export interface ICard {
-  name: CardName;
-  tags: Array<Tag>;
+  readonly name: CardName;
+  readonly tags: ReadonlyArray<Tag>;
+  canPlay(player: IPlayer, canAffordOptions?: CanAffordOptions): boolean;
   play(player: IPlayer): PlayerInput | undefined;
   /**
    * Describes the M€ discount `player` could apply to playing `card`.
@@ -76,24 +77,38 @@ export interface ICard {
    * see `globalParameterRequirementBonus` for more information.
    */
   getGlobalParameterRequirementBonus(player: IPlayer, parameter: GlobalParameter): number;
-  victoryPoints?: number | 'special' | IVictoryPoints,
+  victoryPoints?: number | 'special' | CountableVictoryPoints,
   getVictoryPoints(player: IPlayer, context?: GetVictoryPointsContext): number;
   /** Returns any dynamic influence value */
   getInfluenceBonus?: (player: IPlayer) => number;
-  /** Called when cards are played. However, if this is a corp, it'll be called when opponents play cards, too. */
+  /** Called when cards are played. Corps have a different callback */
   onCardPlayed?(player: IPlayer, card: ICard): PlayerInput | undefined | void;
-  onCardPlayedFromAnyPlayer?(thisCardOwner: IPlayer, playedCardOwner: IPlayer, card: IProjectCard): PlayerInput | undefined;
+  onCardPlayedByAnyPlayer?(thisCardOwner: IPlayer, card: ICard, activePlayer: IPlayer): PlayerInput | undefined | void;
+  onCardPlayedFromAnyPlayer?: never;
   onStandardProject?(player: IPlayer, project: IStandardProjectCard): void;
   onTilePlaced?(cardOwner: IPlayer, activePlayer: IPlayer, space: Space, boardType: BoardType): void;
+  /**
+   * Called when `activePlayer` places a tile on `space` which rewards a standard resource bonus.
+   *
+   * In this case the player has chosen `resource`. Cards that implement this react as if this space had that resource bonus.
+   */
+  onStandardResourcePlacementBonus?(cardOwner: IPlayer, activePlayer: IPlayer, space: Space, resource: Resource): void;
+  /**
+   * Estimates what `onTilePlaced` will give `player` when they place a tile of `tileType` on `space`.
+   *
+   * Used by cards that let a placement pay for their own cost. Manutech is applied by the caller.
+   */
+  gainsFromTilePlacement?(player: IPlayer, space: Space, tileType: TileType): {stock: Units, production: Units};
   onDiscard?(player: IPlayer): void;
   /**
    * Called when anybody gains TR
    *
-   * @param player the player gaining TR
    * @param cardOwner the owner of this card
+   * @param player the player gaining TR
    * @param steps the number of steps gained
    */
-  onIncreaseTerraformRating?(player: IPlayer, cardOwner: IPlayer, steps: number): void;
+  onIncreaseTerraformRatingByAnyPlayer?(cardOwner: IPlayer, player: IPlayer, steps: number): void;
+  onIncreaseTerraformRating?: never;
   onGlobalParameterIncrease?(player: IPlayer, parameter: GlobalParameter, steps: number): void;
 
   /**
@@ -106,24 +121,25 @@ export interface ICard {
    */
   onResourceAdded?(player: IPlayer, playedCard: ICard, count: number): void;
 
+
   /**
    * Optional callback when any player identifies a space.
    *
-   * @param identifyingPlayer the player performing the identification action
-   *   or undefined if added by a neutral player.
    * @param cardOwner the player who owns THIS CARD.
-   * @param space the space that was just identified.
-   * @param trigger what triggered the identification.
+   * @param identifyingPlayer the player performing the identification action,
+   *        or undefined if it is the neutral player (game setup or global event.)
+   * @param token the underground resource token that was revealed.
    */
-  onIdentification?(identifyingPlayer: IPlayer | undefined, cardOwner: IPlayer, space: Space, trigger: IdentificationTrigger): void;
+  onIdentificationByAnyPlayer?(cardOwner: IPlayer, identifyingPlayer: IPlayer | undefined, token: UndergroundResourceToken): void;
+  onIdentification?: never;
 
   /**
-   * Optional callback when any player excavates a space.
+   * Optional callback when this card owner claims an underground resource.
    *
-   * @param player the player performing the excavation action
-   * @param space the space that was just excavated.
+   * @param player the player performing the claim.
+   * @param space the space that was excavated.
    */
-  onExcavation?(player: IPlayer, space: Space): void;
+  onClaim?(player: IPlayer, isExcavate: boolean, space: Space | undefined): void;
 
   /**
    * Callback when `player` gains (or loses) production.
@@ -141,32 +157,40 @@ export interface ICard {
   /**
    * Callback when ANY player adds a colony.
    *
-   * @param player the player adding a colony.
    * @param cardOwner the player who owns this card.
+   * @param colonyOwner the player adding a colony.
    */
-  onColonyAdded?(player: IPlayer, cardOwner: IPlayer): void;
+  onColonyAddedByAnyPlayer?(cardOwner: IPlayer, colonyOwner: IPlayer): void;
+  onColonyAdded?: never;
 
-  /** Callback when THIS player adds a colony to Leavitt. */
-  onColonyAddedToLeavitt?(player: IPlayer): void;
+  onNonCardTagAdded?(player: IPlayer, tag: Tag): void;
+  onNonCardTagAddedByAnyPlayer?(cardOwner: IPlayer, tag: Tag): void;
 
-  cost?: number; /** Used with IProjectCard and PreludeCard. */
-  type: CardType;
-  requirements: Array<CardRequirementDescriptor>;
-  metadata: CardMetadata;
+  readonly cost?: number; /** Used with IProjectCard and PreludeCard. */
+  readonly type: CardType;
+  readonly requirements: ReadonlyArray<CardRequirementDescriptor>;
+  readonly metadata: CardMetadata;
 
   /**
    * Per-instance state-specific warnings about this card's action.
+   * This is ephemeral data that gets reset between evaluations.
+   * It is not serialized.
+   *
+   * See: IProjectCard.additionalProjectCosts
    */
-  warnings: Set<Warning>;
+  readonly warnings: ReadonlySet<Warning>;
+  addWarning(warning: Warning): void;
+  clearWarnings(): void;
 
-  behavior?: Behavior,
+  readonly behavior?: Behavior,
 
   /**
    * Returns the contents of the card's production box.
    *
    * Use with Robotic Workforce and Cyberia Systems.
    *
-   * Prefer this to `produce` and prefer `behavior` to this.
+   * Prefer this to `produce`.
+   * Prefer `behavior` to this.
    */
   productionBox?(player: IPlayer): Units;
 
@@ -199,8 +223,16 @@ export interface ICard {
    */
   data?: JSONValue;
 
+  /**
+   * Additional custom serialization for this card.
+   */
+  serialize?(serialized: SerializedCard): void;
+  /**
+   * Additional custom deserialization for this card.
+   */
+  deserialize?(serialized: SerializedCard): void;
+
   /** The generation the card was activated. Used for Duncan and Underworld cards. */
-  // TODO(kberg): move to json?
   generationUsed?: number;
 }
 
@@ -209,6 +241,6 @@ export interface IActionCard {
   canAct(player: IPlayer): boolean;
 }
 
-export function isIActionCard(object: any): object is IActionCard {
-  return object !== undefined && object.canAct !== undefined && object.action !== undefined;
+export function isIActionCard(object: unknown): object is IActionCard {
+  return isObject(object) && 'canAct' in object && 'action' in object;
 }

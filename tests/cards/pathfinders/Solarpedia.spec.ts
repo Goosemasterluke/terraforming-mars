@@ -4,7 +4,8 @@ import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
 import {LunarObservationPost} from '../../../src/server/cards/moon/LunarObservationPost';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
-import {cast, testGame} from '../../TestingUtils';
+import {testGame} from '../../TestingUtils';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('Solarpedia', () => {
   let card: Solarpedia;
@@ -40,7 +41,7 @@ describe('Solarpedia', () => {
 
   it('play', () => {
     const lunarObservationPost = new LunarObservationPost();
-    player.playedCards = [lunarObservationPost];
+    player.playedCards.push(lunarObservationPost);
 
     card.play(player);
     player.playedCards.push(card);
@@ -49,7 +50,7 @@ describe('Solarpedia', () => {
   });
 
   it('act', () => {
-    player.playedCards = [lunarObservationPost, card];
+    player.playedCards.push(lunarObservationPost, card);
 
     card.action(player);
 

@@ -1,14 +1,13 @@
 import {BoardName} from '../boards/BoardName';
-import {RandomBoardOption} from '../boards/RandomBoardOption';
 import {CardName} from '../cards/CardName';
 import {ColonyName} from '../colonies/ColonyName';
 import {Color} from '../Color';
 import {RandomMAOptionType} from '../ma/RandomMAOptionType';
 import {AgendaStyle} from '../turmoil/Types';
 import {GameId} from '../Types';
-import {Expansion} from '../cards/GameModule';
-
-export type BoardNameType = BoardName | RandomBoardOption;
+import {Expansions} from '../cards/GameModule';
+import {CustomMA} from '../ma/CustomMA';
+import {ShowVP} from './ShowVP';
 
 export interface NewPlayerModel {
   name: string;
@@ -18,13 +17,24 @@ export interface NewPlayerModel {
   first: boolean;
 }
 
+export type EscapeVelocityOptions = {
+  /** Time in minutes a player has to complete a game. */
+  thresholdMinutes: number;
+  /** Number of seconds a player gets back with every action. */
+  bonusSectionsPerAction: number;
+  /** Period in minutes after `escapeVelocityThreshold` after which player loses `escapeVelocityPenalty` VP. */
+  penaltyPeriodMinutes: number;
+  /** VP a player loses for every `escapeVelocityPeriod` minutes after `escapeVelocityThreshold`. */
+  penaltyVPPerPeriod: number;
+};
+
 /**
  * Like GameOptions, but the data structure sent from the new game page.
  */
-export interface NewGameConfig {
+export type NewGameConfig = {
   players: Array<NewPlayerModel>;
-  expansions: Record<Expansion, boolean>,
-  board: BoardNameType;
+  expansions: Expansions,
+  boards: Array<BoardName>;
   seed: number;
   randomFirstPlayer: boolean;
 
@@ -35,7 +45,7 @@ export interface NewGameConfig {
   undoOption: boolean;
   showTimers: boolean;
   fastModeOption: boolean;
-  showOtherPlayersVP: boolean;
+  showVP: ShowVP;
 
   // Extensions
   // aresHazards: boolean;
@@ -49,28 +59,26 @@ export interface NewGameConfig {
   draftVariant: boolean;
   initialDraft: boolean; // initialDraftVariant: boolean;
   preludeDraftVariant: boolean;
+  ceosDraftVariant: boolean;
   startingCorporations: number;
   shuffleMapOption: boolean;
   randomMA: RandomMAOptionType;
   includeFanMA: boolean,
   soloTR: boolean; // Solo victory by getting TR 63 by game end
-  customCorporationsList: Array<CardName>;
-  bannedCards: Array<CardName>;
-  includedCards: Array<CardName>;
-  customColoniesList: Array<ColonyName>;
-  customPreludes: Array<CardName>;
+  customCorporationsList: ReadonlyArray<CardName>;
+  bannedCards: ReadonlyArray<CardName>;
+  includedCards: ReadonlyArray<CardName>;
+  customColoniesList: ReadonlyArray<ColonyName>;
+  customPreludes: ReadonlyArray<CardName>;
   requiresMoonTrackCompletion: boolean; // Moon must be completed to end the game
   requiresVenusTrackCompletion: boolean; // Venus must be completed to end the game
   moonStandardProjectVariant: boolean;
   moonStandardProjectVariant1: boolean;
   altVenusBoard: boolean;
-  escapeVelocityMode: boolean;
-  escapeVelocityThreshold: number | undefined;
-  escapeVelocityBonusSeconds: number | undefined;
-  escapeVelocityPeriod: number | undefined;
-  escapeVelocityPenalty: number | undefined;
+  escapeVelocity: EscapeVelocityOptions | undefined;
   twoCorpsVariant: boolean;
-  customCeos: Array<CardName>;
+  customCeos: ReadonlyArray<CardName>;
   startingCeos: number;
   startingPreludes: number;
+  customMA?: CustomMA;
 }

@@ -13,18 +13,18 @@ describe('VenusContract', () => {
 
   beforeEach(() => {
     card = new VenusContract();
-    [game, player, player2] = testGame(2, {venusNextExtension: true});
+    [game, player, player2] = testGame(2, {expansions: {venus: true}});
     player.playedCards.push(card);
   });
 
   it('play', () => {
-    expect(player.getTerraformRating()).eq(20);
+    expect(player.terraformRating).eq(20);
     player.cardsInHand.length = 0;
-    player.playedCards.length = 0;
+    player.playedCards.set();
 
     card.play(player);
 
-    expect(player.getTerraformRating()).eq(21);
+    expect(player.terraformRating).eq(21);
     expect(player.cardsInHand).length(1);
     expect(player.cardsInHand[0].tags).includes(Tag.VENUS);
   });

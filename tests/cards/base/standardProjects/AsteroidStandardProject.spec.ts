@@ -1,10 +1,11 @@
 import {expect} from 'chai';
 import {AsteroidStandardProject} from '../../../../src/server/cards/base/standardProjects/AsteroidStandardProject';
-import {cast, runAllActions, setTemperature, testRedsCosts} from '../../../TestingUtils';
+import {runAllActions, setTemperature, testRedsCosts} from '../../../TestingUtils';
 import {TestPlayer} from '../../../TestPlayer';
 import {IGame} from '../../../../src/server/IGame';
 import {MAX_TEMPERATURE} from '../../../../src/common/constants';
 import {testGame} from '../../../TestGame';
+import {Payment} from '../../../../src/common/inputs/Payment';
 
 describe('AsteroidStandardProject', () => {
   let card: AsteroidStandardProject;
@@ -28,11 +29,11 @@ describe('AsteroidStandardProject', () => {
     player.setTerraformRating(20);
     expect(game.getTemperature()).eq(-30);
 
-    card.action(player);
+    card.payAndExecute(player, Payment.of({megacredits: card.cost}));
     runAllActions(game);
 
     expect(player.megaCredits).eq(0);
-    expect(player.getTerraformRating()).eq(21);
+    expect(player.terraformRating).eq(21);
     expect(game.getTemperature()).eq(-28);
   });
 
@@ -42,21 +43,31 @@ describe('AsteroidStandardProject', () => {
 
     setTemperature(game, MAX_TEMPERATURE);
 
-    expect(player.getTerraformRating()).eq(20);
+    expect(player.terraformRating).eq(20);
     expect(card.canAct(player)).eq(true);
 
-    cast(card.action(player), undefined);
+    card.payAndExecute(player, Payment.of({megacredits: card.cost}));
     runAllActions(game);
 
     expect(game.getTemperature()).eq(MAX_TEMPERATURE);
-    expect(player.getTerraformRating()).eq(20);
+    expect(player.terraformRating).eq(20);
     expect(player.megaCredits).eq(0);
   });
 
   it('Test reds', () => {
-    [game, player] = testGame(1, {turmoilExtension: true});
+    [game, player] = testGame(1, {expansions: {turmoil: true}});
     testRedsCosts(() => card.canAct(player), player, card.cost, 3);
     setTemperature(game, 8);
     testRedsCosts(() => card.canAct(player), player, card.cost, 0);
+  });
+
+  it('maxtemp warning is recomputed on each canAct', () => {
+    setTemperature(game, MAX_TEMPERATURE);
+    card.canAct(player);
+    expect(card.warnings).includes('maxtemp');
+
+    setTemperature(game, MAX_TEMPERATURE - 2);
+    card.canAct(player);
+    expect(card.warnings).is.empty;
   });
 });

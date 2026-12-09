@@ -1,6 +1,7 @@
 import {expect} from 'chai';
 import {Ants} from '../../../src/server/cards/base/Ants';
 import {GeologicalSurvey} from '../../../src/server/cards/ares/GeologicalSurvey';
+import {GreatAquifer} from '../../../src/server/cards/prelude/GreatAquifer';
 import {Pets} from '../../../src/server/cards/base/Pets';
 import {IGame} from '../../../src/server/IGame';
 import {Phase} from '../../../src/common/Phase';
@@ -8,7 +9,7 @@ import {SpaceBonus} from '../../../src/common/boards/SpaceBonus';
 import {SpaceType} from '../../../src/common/boards/SpaceType';
 import {TileType} from '../../../src/common/TileType';
 import {EmptyBoard} from '../../testing/EmptyBoard';
-import {addGreenery, setRulingParty, runAllActions, cast, forceGenerationEnd, maxOutOceans, setOxygenLevel, setTemperature} from '../../TestingUtils';
+import {addGreenery, setRulingParty, runAllActions, forceGenerationEnd, maxOutOceans, setOxygenLevel, setTemperature} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {OceanCity} from '../../../src/server/cards/ares/OceanCity';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
@@ -16,6 +17,8 @@ import {testGame} from '../../TestGame';
 import {PartyName} from '../../../src/common/turmoil/PartyName';
 import {MAX_TEMPERATURE, MAX_OXYGEN_LEVEL} from '../../../src/common/constants';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
+import {cast} from '../../../src/common/utils/utils';
+import {SelectResource} from '@/server/inputs/SelectResource';
 
 describe('GeologicalSurvey', () => {
   let card: GeologicalSurvey;
@@ -25,7 +28,7 @@ describe('GeologicalSurvey', () => {
 
   beforeEach(() => {
     card = new GeologicalSurvey();
-    [game, player, player2] = testGame(2, {aresExtension: true});
+    [game, player, player2] = testGame(2, {expansions: {ares: true}});
     game.board = EmptyBoard.newInstance();
   });
 
@@ -72,7 +75,7 @@ describe('GeologicalSurvey', () => {
     const microbeCard = new Ants();
     const animalCard = new Pets();
 
-    player.playedCards = [card, microbeCard, animalCard];
+    player.playedCards .set(card, microbeCard, animalCard);
 
     // firstSpace tile might grant resources, so resetting all the resource values.
     player.megaCredits = 0;
@@ -118,8 +121,8 @@ describe('GeologicalSurvey', () => {
       SpaceBonus.PLANT,
       SpaceBonus.DRAW_CARD,
       SpaceBonus.HEAT,
-    ],
-    player.playedCards = [card];
+    ];
+    player.playedCards.set(card);
     game.addTile(player, space, {tileType: TileType.RESTRICTED_AREA});
 
     runAllActions(game);
@@ -132,7 +135,7 @@ describe('GeologicalSurvey', () => {
   });
 
   it('Works with Mars First policy', () => {
-    [game, player] = testGame(2, {turmoilExtension: true});
+    [game, player] = testGame(2, {expansions: {turmoil: true}});
 
     player.playedCards.push(card);
     game.phase = Phase.ACTION; // Policies are only active in the ACTION phase
@@ -166,9 +169,35 @@ describe('GeologicalSurvey', () => {
     expect(player.heat).eq(0);
   });
 
+  it('Compatible with GreatAquifer', () => {
+    // When placing two oceans, GeologicalSurvey's behavior was rewarded
+    // after placing the second ocean. This test shows that the GS reward
+    // is given before the second ocean.
+    player.playedCards.push(card);
+    player.titanium = 0;
+
+    // Set up a couple of oceans (board at definition is an empty board.)
+    for (const space of game.board.getSpaces(SpaceType.LAND).slice(0, 2)) {
+      space.spaceType = SpaceType.OCEAN;
+      space.bonus = [SpaceBonus.TITANIUM];
+    }
+
+    // GreatAquifer has behavior: {ocean: {count: 2}}.
+    const greatAquifer = new GreatAquifer();
+    greatAquifer.play(player);
+    runAllActions(game);
+
+    const selectSpace = cast(player.popWaitingFor(), SelectSpace);
+    selectSpace.cb(selectSpace.spaces[0]);
+
+    runAllActions(game);
+
+    expect(player.titanium).eq(2); // 1 from space bonus + 1 from GeologicalSurvey
+    cast(player.popWaitingFor(), SelectSpace);
+  });
 
   it('Works during final greenery placement', () => {
-    const [game, player/* , player2 */] = testGame(2, {aresExtension: true, aresHazards: false});
+    const [game, player/* , player2 */] = testGame(2, {expansions: {ares: true}, aresHazards: false});
 
     player.playedCards.push(card);
     // Set up end-game conditions
@@ -193,5 +222,39 @@ describe('GeologicalSurvey', () => {
 
     expect(player.plants).eq(1);
     expect(player.steel).eq(2);
+  });
+
+  for (const run of [
+    {resource: 'titanium', expected: {titanium: 2, plants: 0}},
+    {resource: 'plants', expected: {titanium: 0, plants: 1}},
+  ] as const) {
+    it('Works with a standard resource space bonus ' + JSON.stringify(run), () => {
+      const space = game.board.getAvailableSpacesOnLand(player)[0];
+      space.bonus = [SpaceBonus.STANDARD_RESOURCE];
+      player.playedCards.set(card);
+      game.addTile(player, space, {tileType: TileType.RESTRICTED_AREA});
+      runAllActions(game);
+      cast(player.popWaitingFor(), SelectResource).process({type: 'resource', resource: run.resource});
+      runAllActions(game);
+
+      expect(player.titanium).eq(run.expected.titanium);
+      expect(player.plants).eq(run.expected.plants);
+    });
+  }
+
+  it('Works with Kelvinists policy', () => {
+    [game, player] = testGame(2, {expansions: {ares: true, turmoil: true}});
+    game.board = EmptyBoard.newInstance();
+    player.playedCards.push(card);
+    const [space1, space2] = game.board.getAvailableSpacesOnLand(player);
+
+    game.addTile(player, space1, {tileType: TileType.RESTRICTED_AREA});
+    runAllActions(game);
+    expect(player.heat).eq(0);
+
+    setRulingParty(game, PartyName.KELVINISTS, 'kp04');
+    game.addTile(player, space2, {tileType: TileType.RESTRICTED_AREA});
+    runAllActions(game);
+    expect(player.heat).eq(3);
   });
 });

@@ -5,18 +5,25 @@ import {Phase} from '../../common/Phase';
 import {IPlayer} from '../IPlayer';
 import {TileType} from '../../common/TileType';
 import {AresData, HazardConstraint} from '../../common/ares/AresData';
+import {UnderworldExpansion} from '../underworld/UnderworldExpansion';
 
 /**
  * Support for placing and upgrading hazard tiles.
  */
 export class AresHazards {
-  public static putHazardAt(space: Space, tileType: TileType) {
+  public static putHazardAt(game: IGame, space: Space, tileType: TileType) {
     space.tile = {tileType: tileType, protectedHazard: false};
+    UnderworldExpansion.onTilePlaced(game, space);
   }
 
-  public static randomlyPlaceHazard(game: IGame, tileType: TileType, direction: 'top' | 'bottom', cardCount: 1 | 2 = 1) {
-    const space = game.getSpaceByOffset(direction, tileType, cardCount);
-    this.putHazardAt(space, tileType);
+  public static randomlyPlaceHazard(game: IGame, tileType: TileType, direction: 'top' | 'bottom', cardCount: 1 | 2 = 1): Space {
+    const cost = game.discardForCost(cardCount, tileType);
+    const distance = Math.max(cost - 1, 0); // Some cards cost zero.
+    const space = game.board.getNthAvailableLandSpace(
+      distance, direction,
+      (space) => game.nomadSpace !== space.id);
+
+    this.putHazardAt(game, space, tileType);
     return space;
   }
 
@@ -53,6 +60,15 @@ export class AresHazards {
     this.testConstraint(aresData.hazardData.severeDustStormOxygen, game.getOxygenLevel(), () => {
       this.makeSevere(game, TileType.DUST_STORM_MILD, TileType.DUST_STORM_SEVERE);
     });
+  }
+
+  /** Returns true when placing one more ocean will place erosion tiles. */
+  public static nextOceanPlacesErosionTiles(game: IGame): boolean {
+    if (game.aresData === undefined || game.gameOptions.aresHazards === false) {
+      return false;
+    }
+    const constraint = game.aresData.hazardData.erosionOceanCount;
+    return constraint.available && game.board.getOceanSpaces().length + 1 >= constraint.threshold;
   }
 
   private static testToPlaceErosionTiles(aresData: AresData, player: IPlayer) {

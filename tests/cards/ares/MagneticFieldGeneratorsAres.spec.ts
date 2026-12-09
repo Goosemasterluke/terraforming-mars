@@ -4,10 +4,11 @@ import {IGame} from '../../../src/server/IGame';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {Resource} from '../../../src/common/Resource';
 import {TestPlayer} from '../../TestPlayer';
-import {cast, runAllActions, fakeCard} from '../../TestingUtils';
+import {runAllActions, fakeCard} from '../../TestingUtils';
 import {testGame} from '../../TestGame';
 import {CardName} from '../../../src/common/cards/CardName';
 import {CardResource} from '../../../src/common/CardResource';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('MagneticFieldGeneratorsAres', () => {
   let card: MagneticFieldGeneratorsAres;
@@ -16,7 +17,7 @@ describe('MagneticFieldGeneratorsAres', () => {
 
   beforeEach(() => {
     card = new MagneticFieldGeneratorsAres();
-    [game, player] = testGame(2, {aresExtension: true});
+    [game, player] = testGame(2, {expansions: {ares: true}});
   });
 
   it('Cannot play without enough energy production', () => {
@@ -27,7 +28,7 @@ describe('MagneticFieldGeneratorsAres', () => {
   it('Play and Adjacency Bonus Grants', () => {
     const microbeCard = fakeCard({name: 'microbeCard' as CardName, resourceType: CardResource.MICROBE});
     const dataCard = fakeCard({name: 'dataCard' as CardName, resourceType: CardResource.DATA});
-    player.playedCards = [microbeCard, dataCard];
+    player.playedCards.set(microbeCard, dataCard);
 
     player.production.add(Resource.ENERGY, 4);
     expect(card.canPlay(player)).is.true;
@@ -39,7 +40,7 @@ describe('MagneticFieldGeneratorsAres', () => {
     action.cb(space);
     expect(player.production.energy).to.eq(0);
     expect(player.production.plants).to.eq(2);
-    expect(player.getTerraformRating()).to.eq(23);
+    expect(player.terraformRating).to.eq(23);
 
     player.megaCredits = 0;
     player.plants = 0;

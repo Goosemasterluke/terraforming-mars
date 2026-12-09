@@ -21,7 +21,7 @@ export class SellPatentsStandardProject extends StandardProjectCard {
     });
   }
 
-  public override canAct(player: IPlayer): boolean {
+  protected override bespokeCanAct(player: IPlayer): boolean {
     return player.cardsInHand.length > 0;
   }
 
@@ -29,7 +29,7 @@ export class SellPatentsStandardProject extends StandardProjectCard {
     // no-op
   }
 
-  public override action(player: IPlayer): SelectCard<IProjectCard> {
+  public action(player: IPlayer): SelectCard<IProjectCard> {
     return new SelectCard(
       'Sell patents',
       'Sell',

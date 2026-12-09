@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {CardRequirements} from '../../../src/server/cards/requirements/CardRequirements';
-import {runAllActions, cast, addGreenery, setTemperature, setOxygenLevel, setVenusScaleLevel, churn} from '../../TestingUtils';
+import {runAllActions, addGreenery, setTemperature, setOxygenLevel, setVenusScaleLevel, churn, fakeCard} from '../../TestingUtils';
 import {AdaptationTechnology} from '../../../src/server/cards/base/AdaptationTechnology';
 import {TileType} from '../../../src/common/TileType';
 import {Ants} from '../../../src/server/cards/base/Ants';
@@ -18,12 +18,13 @@ import {OneOrArray} from '../../../src/common/utils/types';
 import {CardRequirementDescriptor} from '../../../src/common/cards/CardRequirementDescriptor';
 import {IPlayer} from '../../../src/server/IPlayer';
 import {asArray} from '../../../src/common/utils/utils';
+import {cast} from '../../../src/common/utils/utils';
 
 function compile(req: OneOrArray<CardRequirementDescriptor>) {
   return CardRequirements.compile(asArray(req));
 }
 function satisfies(req: OneOrArray<CardRequirementDescriptor>, player: IPlayer) {
-  return compile(asArray(req)).satisfies(player);
+  return compile(asArray(req)).satisfies(player, fakeCard());
 }
 
 describe('CardRequirements', () => {
@@ -32,7 +33,7 @@ describe('CardRequirements', () => {
   const adaptationTechnology = new AdaptationTechnology();
 
   beforeEach(() => {
-    [/* game */, player, player2] = testGame(2, {turmoilExtension: true});
+    [/* game */, player, player2] = testGame(2, {expansions: {turmoil: true}});
   });
 
   it('satisfies properly for oceans', () => {
@@ -149,7 +150,7 @@ describe('CardRequirements', () => {
   it('satisfies properly for floaters', () => {
     const requirements = {floaters: 2};
     const corp = new Celestic();
-    player.corporations.push(corp);
+    player.playedCards.push(corp);
     churn(corp.action(player), player);
     expect(satisfies(requirements, player)).eq(false);
     churn(corp.action(player), player);
@@ -218,9 +219,9 @@ describe('CardRequirements', () => {
   });
 
   it('satisfies properly for production', () => {
-    const requirements = {production: Resource.PLANTS};
+    const requirements = {production: Resource.HEAT};
     expect(satisfies(requirements, player)).eq(false);
-    player.production.add(Resource.PLANTS, 1);
+    player.production.add(Resource.HEAT, 1);
     expect(satisfies(requirements, player)).eq(true);
   });
 

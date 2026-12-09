@@ -7,10 +7,11 @@ import {SpaceType} from '../../../src/common/boards/SpaceType';
 import {TestPlayer} from '../../TestPlayer';
 import {Capital} from '../../../src/server/cards/base/Capital';
 import {SpaceBonus} from '../../../src/common/boards/SpaceBonus';
-import {addOcean, cast, runAllActions} from '../../TestingUtils';
+import {addOcean, runAllActions} from '../../TestingUtils';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {testGame} from '../../TestGame';
 import {toID} from '../../../src/common/utils/utils';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('OceanCity', () => {
   let card: OceanCity;
@@ -19,7 +20,7 @@ describe('OceanCity', () => {
 
   beforeEach(() => {
     card = new OceanCity();
-    [game, player] = testGame(2, {aresExtension: true});
+    [game, player] = testGame(2, {expansions: {ares: true}});
   });
 
   it('Can play', () => {
@@ -146,7 +147,7 @@ describe('OceanCity', () => {
     capital.play(player);
     runAllActions(game);
     const capitalAction = cast(player.popWaitingFor(), SelectSpace);
-    player.playedCards = [capital];
+    player.playedCards.push(capital);
 
     const capitalSpace = game.board
       .getAdjacentSpaces(oceanSpace)

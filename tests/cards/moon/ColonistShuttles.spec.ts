@@ -13,7 +13,7 @@ describe('ColonistShuttles', () => {
   let card: ColonistShuttles;
 
   beforeEach(() => {
-    [game, player] = testGame(1, {moonExpansion: true});
+    [game, player] = testGame(1, {expansions: {moon: true}});
     moonData = MoonExpansion.moonData(game);
     card = new ColonistShuttles();
   });
@@ -23,10 +23,10 @@ describe('ColonistShuttles', () => {
     player.megaCredits = card.cost;
 
     player.titanium = 0;
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
 
     player.titanium = 1;
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
   });
 
   it('play', () => {
@@ -41,13 +41,13 @@ describe('ColonistShuttles', () => {
     player.titanium = 1;
     player.megaCredits = 0;
 
-    expect(player.getTerraformRating()).eq(14);
+    expect(player.terraformRating).eq(14);
     expect(moonData.habitatRate).eq(0);
 
     card.play(player);
 
     expect(player.titanium).eq(0);
-    expect(player.getTerraformRating()).eq(15);
+    expect(player.terraformRating).eq(15);
     expect(moonData.habitatRate).eq(1);
     expect(player.megaCredits).eq(14);
   });

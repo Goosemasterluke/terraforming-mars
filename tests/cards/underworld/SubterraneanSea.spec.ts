@@ -1,14 +1,18 @@
 import {expect} from 'chai';
 import {SubterraneanSea} from '../../../src/server/cards/underworld/SubterraneanSea';
 import {testGame} from '../../TestGame';
-import {cast, maxOutOceans, runAllActions, testRedsCosts} from '../../TestingUtils';
+import {maxOutOceans, runAllActions, testRedsCosts} from '../../TestingUtils';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {TileType} from '../../../src/common/TileType';
+import {cast} from '@/common/utils/utils';
+import {BoardName} from '../../../src/common/boards/BoardName';
+import {SpaceName} from '../../../src/common/boards/SpaceName';
+import {HELLAS_BONUS_OCEAN_COST} from '../../../src/common/constants';
 
 describe('SubterraneanSea', () => {
   it('canPlay', () => {
     const card = new SubterraneanSea();
-    const [game, player] = testGame(2, {underworldExpansion: true});
+    const [game, player] = testGame(2, {expansions: {underworld: true}});
 
     expect(card.canPlay(player)).is.false;
 
@@ -33,7 +37,7 @@ describe('SubterraneanSea', () => {
 
   it('play', () => {
     const card = new SubterraneanSea();
-    const [game, player] = testGame(2, {underworldExpansion: true});
+    const [game, player] = testGame(2, {expansions: {underworld: true}});
 
     const spaces = game.board.getAvailableSpacesOnLand(player);
     spaces[0].excavator = player;
@@ -49,9 +53,31 @@ describe('SubterraneanSea', () => {
     expect(selectedSpace.tile?.tileType).eq(TileType.OCEAN);
   });
 
+  it('play works when the only excavated space has an additional cost (Hellas)', () => {
+    // Regression: bespokePlay called availableSpaces() after payment was deducted,
+    // so canAfford(card_cost + space_cost) failed with depleted MC, producing
+    // SelectSpace([]) → InputError('No available spaces').
+    const card = new SubterraneanSea();
+    const [game, player] = testGame(2, {expansions: {underworld: true}, boardName: BoardName.HELLAS});
+
+    const hellasSpace = game.board.getSpaceOrThrow(SpaceName.HELLAS_OCEAN_TILE);
+    hellasSpace.excavator = player;
+
+    // Exactly enough: card cost + Hellas bonus cost.
+    player.megaCredits = card.cost + HELLAS_BONUS_OCEAN_COST;
+
+    expect(card.canPlay(player)).is.true;
+
+    cast(card.play(player), undefined);
+    runAllActions(game);
+    // Must reach space selection without throwing 'No available spaces'.
+    const selectSpace = cast(player.popWaitingFor(), SelectSpace);
+    expect(selectSpace.spaces).includes(hellasSpace);
+  });
+
   it('canPlay when Reds are in power', () => {
     const card = new SubterraneanSea();
-    const [game, player, player2] = testGame(2, {underworldExpansion: true, turmoilExtension: true});
+    const [game, player, player2] = testGame(2, {expansions: {underworld: true, turmoil: true}});
 
     // Card requirements
     const spaces = game.board.getAvailableSpacesOnLand(player);

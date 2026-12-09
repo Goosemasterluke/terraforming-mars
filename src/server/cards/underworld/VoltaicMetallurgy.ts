@@ -21,7 +21,7 @@ export class VoltaicMetallurgy extends Card implements IProjectCard, IActionCard
       requirements: {tag: Tag.SCIENCE, count: 1},
 
       metadata: {
-        cardNumber: 'U76',
+        cardNumber: 'U076',
         renderData: CardRenderer.builder((b) => {
           b.action('Spend any number of steel to gain the same amount of titanium (max is the number of power tags you have.)', (ab) => {
             ab.text('X').steel(1, {secondaryTag: Tag.POWER}).startAction.text('X').titanium(1);
@@ -39,12 +39,12 @@ export class VoltaicMetallurgy extends Card implements IProjectCard, IActionCard
   public action(player: IPlayer) {
     const max = Math.min(player.tags.count(Tag.POWER), player.stock.steel);
     return new SelectAmount(
-      message('Select up to ${1} steel to convert to titanium', (b) => b.number(max)),
+      message('Select up to ${0} steel to convert to titanium', (b) => b.number(max)),
       'Convert Steel', 1, max, false)
       .andThen((amount) => {
         player.stock.deduct(Resource.STEEL, amount);
         player.stock.add(Resource.TITANIUM, amount);
-        player.game.log('${0} converted ${1} units of steel to titanium.', (b) => b.player(player).number(amount));
+        player.game.log('${0} converted ${1}:r:steel: to :r:titanium:.', (b) => b.player(player).number(amount));
         return undefined;
       });
   }

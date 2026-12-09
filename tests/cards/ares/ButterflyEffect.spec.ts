@@ -4,9 +4,10 @@ import {ShiftAresGlobalParameters} from '../../../src/server/inputs/ShiftAresGlo
 import {testGame} from '../../TestGame';
 import {TestPlayer} from '../../TestPlayer';
 import {IGame} from '../../../src/server/IGame';
-import {cast, churn} from '../../TestingUtils';
+import {churn} from '../../TestingUtils';
 import {HAZARD_CONSTRAINTS} from '../../../src/common/ares/AresData';
 import {AresHandler} from '../../../src/server/ares/AresHandler';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('ButterflyEffect', () => {
   let card: ButterflyEffect;
@@ -16,16 +17,16 @@ describe('ButterflyEffect', () => {
   beforeEach(() => {
     card = new ButterflyEffect();
     [game, player] = testGame(2, {
-      aresExtension: true,
+      expansions: {ares: true},
       aresHazards: true,
     });
   });
 
   it('play', () => {
-    const priorTerraformingRating = player.getTerraformRating();
+    const priorTerraformingRating = player.terraformRating;
 
     const input = cast(churn(card.play(player), player), ShiftAresGlobalParameters);
-    expect(player.getTerraformRating()).eq(priorTerraformingRating + 1);
+    expect(player.terraformRating).eq(priorTerraformingRating + 1);
 
     const originalHazardData = game.aresData!.hazardData;
     expect(originalHazardData.erosionOceanCount.threshold).eq(3);
@@ -56,9 +57,9 @@ describe('ButterflyEffect', () => {
       }
     });
 
-    const priorTerraformingRating = player.getTerraformRating();
+    const priorTerraformingRating = player.terraformRating;
 
     expect(churn(card.play(player), player)).is.undefined;
-    expect(player.getTerraformRating()).eq(priorTerraformingRating + 1);
+    expect(player.terraformRating).eq(priorTerraformingRating + 1);
   });
 });

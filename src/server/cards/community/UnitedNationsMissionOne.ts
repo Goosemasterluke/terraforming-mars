@@ -15,6 +15,10 @@ export class UnitedNationsMissionOne extends CorporationCard implements ICorpora
       tags: [Tag.EARTH],
       startingMegaCredits: 40, // +1 for the initial change in TR.
 
+      behavior: {
+        tr: 1,
+      },
+
       metadata: {
         cardNumber: 'R50',
         description: 'You start with 39 M€. Increase your TR 1 step.',
@@ -32,17 +36,14 @@ export class UnitedNationsMissionOne extends CorporationCard implements ICorpora
     });
   }
 
-  public override bespokePlay(player: IPlayer): undefined {
-    player.increaseTerraformRating();
-    return undefined;
-  }
 
   // TODO(kberg): Since UNMO can generate MC for raising TR, that MC can offset reds costs, can't it?
-  public onIncreaseTerraformRating(player: IPlayer, cardOwner: IPlayer, steps: number) {
+  public onIncreaseTerraformRatingByAnyPlayer(
+    cardOwner: IPlayer, player: IPlayer, steps: number) {
     const game = player.game;
 
     if (game.phase === Phase.ACTION || game.phase === Phase.PRELUDES) {
-      cardOwner.stock.add(Resource.MEGACREDITS, steps, {log: true});
+      cardOwner.stock.add(Resource.MEGACREDITS, steps, {log: true, from: {card: this}});
     }
   }
 }

@@ -3,13 +3,14 @@ import {SecretLabs} from '../../../src/server/cards/pathfinders/SecretLabs';
 import {testGame} from '../../TestGame';
 import {Units} from '../../../src/common/Units';
 import {TestPlayer} from '../../TestPlayer';
-import {cast, maxOutOceans, runAllActions} from '../../TestingUtils';
+import {maxOutOceans, runAllActions} from '../../TestingUtils';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
 import {IProjectCard} from '../../../src/server/cards/IProjectCard';
 import {JovianLanterns} from '../../../src/server/cards/colonies/JovianLanterns';
 import {GHGProducingBacteria} from '../../../src/server/cards/base/GHGProducingBacteria';
 import {assertPlaceOcean} from '../../assertions';
 import {Whales} from '../../../src/server/cards/underworld/Whales';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('SecretLabs', () => {
   let card: SecretLabs;
@@ -22,7 +23,7 @@ describe('SecretLabs', () => {
     [/* game */, player] = testGame(1);
     microbeCard = new GHGProducingBacteria();
     floaterCard = new JovianLanterns();
-    player.playedCards = [microbeCard, floaterCard];
+    player.playedCards.push(microbeCard, floaterCard);
   });
 
   it('canPlay', () => {
@@ -93,10 +94,10 @@ describe('SecretLabs', () => {
     maxOutOceans(player);
     const orOptions = cast(card.play(player), OrOptions);
     expect(orOptions.options[0].title).eq('Add 2 microbes to ANY card.');
-    const tr = player.getTerraformRating();
+    const tr = player.terraformRating;
     cast(orOptions.options[0].cb(), undefined);
     runAllActions(player.game);
-    expect(player.getTerraformRating()).eq(tr);
+    expect(player.terraformRating).eq(tr);
     expect(whales.resourceCount).eq(1);
   });
 });

@@ -17,7 +17,7 @@ describe('StripMine', () => {
 
   beforeEach(() => {
     card = new StripMine();
-    [game, player/* , player2 */] = testGame(2, {turmoilExtension: true});
+    [game, player/* , player2 */] = testGame(2, {expansions: {turmoil: true}});
     turmoil = game.turmoil!;
   });
 
@@ -47,7 +47,8 @@ describe('StripMine', () => {
     expect(player.canPlay(card)).is.false;
 
     player.megaCredits += 6; // Payment for Reds tax
-    expect(player.canPlay(card)).deep.eq({redsCost: 6});
+    expect(player.canPlay(card)).is.true;
+    expect(card.additionalProjectCosts).deep.eq({redsCost: 6});
 
     player.megaCredits = 5; // Cannot play as cannot afford Reds tax in MC
     player.steel = 30;

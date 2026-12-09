@@ -8,7 +8,7 @@ describe('HeliostatMirrorArray', () => {
   let card: HeliostatMirrorArray;
 
   beforeEach(() => {
-    [/* game */, player] = testGame(1, {moonExpansion: true});
+    [/* game */, player] = testGame(1, {expansions: {moon: true}});
     card = new HeliostatMirrorArray();
   });
 
@@ -17,10 +17,10 @@ describe('HeliostatMirrorArray', () => {
     player.megaCredits = card.cost;
 
     player.titanium = 0;
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
 
     player.titanium = 1;
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
   });
 
   it('play', () => {

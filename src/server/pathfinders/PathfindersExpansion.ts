@@ -1,7 +1,6 @@
 import {AddResourcesToCard} from '../deferredActions/AddResourcesToCard';
 import {CardName} from '../../common/cards/CardName';
 import {IGame} from '../IGame';
-import {GrantResourceDeferred} from './GrantResourceDeferred';
 import {ICard} from '../cards/ICard';
 import {PathfindersData, PlanetaryTag, isPlanetaryTag} from './PathfindersData';
 import {PlaceCityTile} from '../deferredActions/PlaceCityTile';
@@ -9,20 +8,18 @@ import {PlaceGreeneryTile} from '../deferredActions/PlaceGreeneryTile';
 import {PlaceMoonMineTile} from '../moon/PlaceMoonMineTile';
 import {PlaceMoonRoadTile} from '../moon/PlaceMoonRoadTile';
 import {PlaceOceanTile} from '../deferredActions/PlaceOceanTile';
-import {PlanetaryTracks} from '../../common/pathfinders/PlanetaryTracks';
+import {PLANETARY_TRACKS} from '../../common/pathfinders/PlanetaryTracks';
 import {IPlayer} from '../IPlayer';
 import {Resource} from '../../common/Resource';
 import {CardResource} from '../../common/CardResource';
 import {Reward} from '../../common/pathfinders/Reward';
-import {GainResources} from '../inputs/GainResources';
+import {SelectResource} from '../inputs/SelectResource';
 import {SendDelegateToArea} from '../deferredActions/SendDelegateToArea';
 import {Tag} from '../../common/cards/Tag';
-import {Turmoil} from '../turmoil/Turmoil';
 import {VictoryPointsBreakdownBuilder} from '../game/VictoryPointsBreakdownBuilder';
 import {GlobalEventName} from '../../common/turmoil/globalEvents/GlobalEventName';
 import {Priority} from '../deferredActions/Priority';
-
-export const TRACKS = PlanetaryTracks.initialize();
+import {message} from '../logs/MessageBuilder';
 
 export class PathfindersExpansion {
   private constructor() {
@@ -40,7 +37,7 @@ export class PathfindersExpansion {
   }
 
   public static onCardPlayed(player: IPlayer, card: ICard) {
-    if (player.game.gameOptions.pathfindersExpansion === false) {
+    if (player.game.gameOptions.expansions.pathfinders === false) {
       return;
     }
     const tags = card.tags;
@@ -49,6 +46,26 @@ export class PathfindersExpansion {
         PathfindersExpansion.raiseTrack(tag, player);
       }
     });
+  }
+
+  public static willGainEnergyProductionOnNextMarsTag(player: IPlayer, count: 1 | 2 = 1): boolean {
+    const data = player.game.pathfindersData;
+    if (data === undefined) {
+      return false;
+    }
+    const idx = data[Tag.MARS] + count;
+    const rewards = PLANETARY_TRACKS[Tag.MARS].spaces[idx]?.risingPlayer;
+
+    if (rewards === undefined) {
+      return false;
+    }
+    if (rewards.includes('energy_production')) {
+      return true;
+    }
+    if (count === 2) {
+      return this.willGainEnergyProductionOnNextMarsTag(player, 1);
+    }
+    return false;
   }
 
   public static raiseTrack(tag: PlanetaryTag, player: IPlayer, steps: number = 1): void {
@@ -66,7 +83,7 @@ export class PathfindersExpansion {
       // throw new Error('Pathfinders not defined');
     }
 
-    const track = TRACKS[tag];
+    const track = PLANETARY_TRACKS[tag];
     if (track === undefined) {
       return;
     }
@@ -80,7 +97,9 @@ export class PathfindersExpansion {
 
     const lastSpace = Math.min(track.spaces.length - 1, space + steps);
     const distance = lastSpace - space;
-    if (distance === 0) return;
+    if (distance === 0) {
+      return;
+    }
 
     if (typeof(from) === 'object') {
       game.log('${0} raised the ${1} planetary track ${2} step(s)', (b) => {
@@ -107,14 +126,14 @@ export class PathfindersExpansion {
         }
       }
       rewards.everyone.forEach((reward) => {
-        game.getPlayers().forEach((p) => {
+        game.players.forEach((p) => {
           PathfindersExpansion.grant(reward, p, tag);
         });
       });
       if (rewards.mostTags.length > 0) {
         const players = PathfindersExpansion.playersWithMostTags(
           tag,
-          game.getPlayers().slice(),
+          game.players.slice(),
           (typeof(from) === 'object') ? from : undefined);
         rewards.mostTags.forEach((reward) => {
           players.forEach((p) => {
@@ -151,9 +170,7 @@ export class PathfindersExpansion {
     case '6mc':
       player.stock.add(Resource.MEGACREDITS, 6, {log: true});
       break;
-    case 'any_resource':
-      game.defer(new GrantResourceDeferred(player, false));
-      break;
+    //   break;
     case 'card':
       player.drawCard();
       break;
@@ -161,13 +178,13 @@ export class PathfindersExpansion {
       game.defer(new PlaceCityTile(player));
       break;
     case 'delegate':
-      Turmoil.ifTurmoilElse(game,
-        (turmoil) => {
-          if (turmoil.hasDelegatesInReserve(player)) {
-            game.defer(new SendDelegateToArea(player));
-          }
-        },
-        () => player.stock.add(Resource.MEGACREDITS, 3, {log: true}));
+      if (game.turmoil) {
+        if (game.turmoil.delegateReserve.has(player)) {
+          game.defer(new SendDelegateToArea(player));
+        }
+      } else {
+        player.stock.add(Resource.MEGACREDITS, 3, {log: true});
+      }
       break;
     case 'energy':
       player.stock.add(Resource.ENERGY, 1, {log: true});
@@ -202,8 +219,13 @@ export class PathfindersExpansion {
     case 'plant_production':
       player.production.add(Resource.PLANTS, 1, {log: true});
       break;
+    case 'any_resource':
     case 'resource':
-      player.defer(new GainResources(player, 1, 'Gain 1 resource for your Planetary track bonus.'));
+      player.defer(new SelectResource(message('Gain ${0} units of a standard resource', (b) => b.number(1)))
+        .andThen((unit) => {
+          player.stock.add(unit, 1, {log: true});
+          return undefined;
+        }));
       break;
     case 'steel':
       player.stock.add(Resource.STEEL, 1, {log: true});
@@ -221,10 +243,10 @@ export class PathfindersExpansion {
       player.increaseTerraformRating();
       break;
     case 'venus_scale':
-      if (game.gameOptions.venusNextExtension) {
+      if (game.gameOptions.expansions.venus) {
         game.increaseVenusScaleLevel(player, 1);
       } else {
-        player.game.log('TODO: come up with some reward in place of Increase Venus Scale.');
+        console.warn('Unexpected state: gaining venus reward without a Venus Next in play.');
       }
       break;
     default:
@@ -256,7 +278,7 @@ export class PathfindersExpansion {
   }
 
   public static addToSolBank(player: IPlayer) {
-    const solBank = player.getCorporation(CardName.SOLBANK);
+    const solBank = player.tableau.get(CardName.SOLBANK);
     if (solBank !== undefined) {
       player.defer(
         () => player.addResourceTo(solBank, {qty: 1, log: true}),

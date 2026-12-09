@@ -12,6 +12,7 @@ import {IColonyTrader} from '../../colonies/IColonyTrader';
 import {IColony} from '../../colonies/IColony';
 import {AddResourcesToCard} from '../../deferredActions/AddResourcesToCard';
 import {message} from '../../logs/MessageBuilder';
+import {digit} from '../Options';
 
 function tradeCost(player: IPlayer) {
   return Math.max(0, 3 - player.colonies.tradeDiscount);
@@ -23,10 +24,6 @@ export class CollegiumCopernicus extends CorporationCard implements ICorporation
       tags: [Tag.SCIENCE, Tag.EARTH],
       startingMegaCredits: 33,
       resourceType: CardResource.DATA,
-
-      behavior: {
-        addResourcesToAnyCard: {count: 1, type: CardResource.DATA},
-      },
 
       firstAction: {
         text: 'Draw 2 cards with a science tag',
@@ -42,20 +39,14 @@ export class CollegiumCopernicus extends CorporationCard implements ICorporation
           b.effect('When you play a card with a science tag (including this) Add 1 data to ANY card.', (eb) => {
             eb.tag(Tag.SCIENCE).asterix().startEffect.resource(CardResource.DATA).asterix();
           }).br;
-          b.action('Spend 3 data from this card to trade.', (eb) => {
-            eb.resource(CardResource.DATA, 3).startAction.trade();
-          });
+          b.resource(CardResource.DATA, {amount: 3, digit}).arrow().trade().plainText('Action: Spend 3 data from this card to trade.', true);
         }),
       },
     });
   }
 
-  public onCorpCardPlayed(player: IPlayer, card: ICorporationCard) {
-    this.onCardPlayed(player, card);
-  }
-
   public onCardPlayed(player: IPlayer, card: ICard): void {
-    if (player.tags.cardHasTag(card, Tag.SCIENCE) && player.isCorporation(this.name)) {
+    if (player.tags.cardHasTag(card, Tag.SCIENCE) && player.tableau.has(this.name)) {
       player.game.defer(new AddResourcesToCard(player, CardResource.DATA, {count: 1}));
     }
   }
@@ -77,17 +68,17 @@ export class CollegiumCopernicus extends CorporationCard implements ICorporation
   }
 }
 
-export function tradeWithColony(card: ICorporationCard, player: IPlayer, colony: IColony) {
+export function tradeWithColony(card: ICard, player: IPlayer, colony: IColony) {
   const cost = tradeCost(player);
   card.resourceCount -= cost;
-  player.game.log('${0} spent ${1} data from ${2} to trade with ${3}', (b) => b.player(player).number(cost).card(card).colony(colony));
+  player.game.log('${0} spent ${1}:cr:data: from ${2} to trade with ${3}', (b) => b.player(player).number(cost).card(card).colony(colony));
   colony.trade(player);
 }
 export class TradeWithCollegiumCopernicus implements IColonyTrader {
-  private collegiumCopernicus: ICorporationCard | undefined;
+  private collegiumCopernicus: ICard | undefined;
 
   constructor(private player: IPlayer) {
-    this.collegiumCopernicus = player.getCorporation(CardName.COLLEGIUM_COPERNICUS);
+    this.collegiumCopernicus = player.tableau.get(CardName.COLLEGIUM_COPERNICUS);
   }
 
   public canUse() {

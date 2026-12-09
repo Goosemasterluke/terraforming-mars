@@ -3,10 +3,11 @@ import {Europa} from '../../src/server/colonies/Europa';
 import {PlaceOceanTile} from '../../src/server/deferredActions/PlaceOceanTile';
 import {IGame} from '../../src/server/IGame';
 import {TestPlayer} from '../TestPlayer';
-import {cast, runAllActions, setRulingParty} from '../TestingUtils';
+import {runAllActions, setRulingParty} from '../TestingUtils';
 import {testGame} from '../TestGame';
 import {PartyName} from '../../src/common/turmoil/PartyName';
 import {SelectSpace} from '../../src/server/inputs/SelectSpace';
+import {cast} from '@/common/utils/utils';
 
 describe('Europa', () => {
   let europa: Europa;
@@ -16,7 +17,7 @@ describe('Europa', () => {
 
   beforeEach(() => {
     europa = new Europa();
-    [game, player, player2] = testGame(2, {coloniesExtension: true});
+    [game, player, player2] = testGame(2, {expansions: {colonies: true}});
     game.colonies.push(europa);
   });
 
@@ -29,7 +30,7 @@ describe('Europa', () => {
   });
 
   it('Should build, reds', () => {
-    [game, player, player2] = testGame(2, {coloniesExtension: true, venusNextExtension: true, turmoilExtension: true});
+    [game, player, player2] = testGame(2, {expansions: {colonies: true, venus: true, turmoil: true}});
     game.colonies.push(europa);
 
     expect(player.colonies.getPlayableColonies()).includes(europa);
@@ -50,7 +51,7 @@ describe('Europa', () => {
     runAllActions(game);
     cast(player.popWaitingFor(), undefined);
 
-    expect(player.getTerraformRating()).eq(21);
+    expect(player.terraformRating).eq(21);
     expect(player.megaCredits).eq(0);
   });
 

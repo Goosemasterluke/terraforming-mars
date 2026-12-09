@@ -1,20 +1,21 @@
 import {expect} from 'chai';
-import {shallowMount, Wrapper} from '@vue/test-utils';
-import {getLocalVue} from '../getLocalVue';
+import {shallowMount, VueWrapper} from '@vue/test-utils';
+import {globalConfig} from '../getLocalVue';
 import CardVictoryPoints from '@/client/components/card/CardVictoryPoints.vue';
-import {ICardRenderDynamicVictoryPoints} from '@/common/cards/render/ICardRenderDynamicVictoryPoints';
+import CardRenderItemComponent from '@/client/components/card/CardRenderItemComponent.vue';
+import {CardRenderDynamicVictoryPoints} from '@/common/cards/render/CardRenderDynamicVictoryPoints';
 import {CardRenderItemType} from '@/common/cards/render/CardRenderItemType';
 import {RecursivePartial} from '@/common/utils/utils';
 import {CardResource} from '@/common/CardResource';
 import {Tag} from '@/common/cards/Tag';
 
 describe('CardVictoryPoints', () => {
-  let wrapper: Wrapper<any>;
+  let wrapper: VueWrapper<InstanceType<typeof CardVictoryPoints>>;
 
   beforeEach(() => {
     wrapper = shallowMount(CardVictoryPoints, {
-      localVue: getLocalVue(),
-      propsData: {
+      ...globalConfig,
+      props: {
         victoryPoints: 0,
       },
     });
@@ -38,29 +39,32 @@ describe('CardVictoryPoints', () => {
     expect(wrapper.text()).to.eq('5');
     expect(wrapper.find('[data-test=item]').exists()).is.false;
   });
-  it('renders points with item - points = targed 10/', async () => {
+  it('renders points with item - points = target 10/', async () => {
     await wrapper.setProps(prop({item: {type: CardRenderItemType.RESOURCE, resource: CardResource.CAMP}, points: 10, target: 10}));
     expect(wrapper.text()).to.equal('10/');
-    expect(wrapper.find('[data-test=item]').props().item.type).eq('resource');
-    expect(wrapper.find('[data-test=item]').props().item.resource).eq('Camp');
+    const props = (wrapper.findComponent('[data-test=item]') as VueWrapper<InstanceType<typeof CardRenderItemComponent>>).props();
+    expect(props.item.type).eq('resource');
+    expect(props.item.resource).eq('Camp');
   });
-  it('renders points with item - points = targed 5/10', async () => {
+  it('renders points with item - points = target 5/10', async () => {
     await wrapper.setProps(prop({item: {type: CardRenderItemType.RESOURCE, resource: CardResource.ASTEROID}, points: 5, target: 10}));
     expect(wrapper.text()).to.equal('5/10');
-    expect(wrapper.find('[data-test=item]').props().item.type).eq('resource');
-    expect(wrapper.find('[data-test=item]').props().item.resource).eq('Asteroid');
+    const props = (wrapper.findComponent('[data-test=item]') as VueWrapper<InstanceType<typeof CardRenderItemComponent>>).props();
+    expect(props.item.type).eq('resource');
+    expect(props.item.resource).eq('Asteroid');
   });
   it('search for life', async () => {
     await wrapper.setProps(prop({item: {type: CardRenderItemType.TAG, tag: Tag.SCIENCE}, targetOneOrMore: true}));
     expect(wrapper.text()).to.equal('*:3');
-    expect(wrapper.find('[data-test=item]').props().item.type).eq('tag');
-    expect(wrapper.find('[data-test=item]').props().item.tag).eq('science');
+    const props = (wrapper.findComponent('[data-test=item]') as VueWrapper<InstanceType<typeof CardRenderItemComponent>>).props();
+    expect(props.item.type).eq('tag');
+    expect(props.item.tag).eq('science');
   });
 
 
-  function prop(vps: RecursivePartial<ICardRenderDynamicVictoryPoints>) {
+  function prop(vps: RecursivePartial<CardRenderDynamicVictoryPoints>) {
     return {
-      victoryPoints: {
+      victoryPoints: <CardRenderDynamicVictoryPoints>{
         item: undefined,
         points: 0,
         target: 0,

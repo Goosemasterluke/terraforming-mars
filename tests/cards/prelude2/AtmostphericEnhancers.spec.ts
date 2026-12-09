@@ -2,12 +2,13 @@ import {expect} from 'chai';
 import {AtmosphericEnhancers} from '../../../src/server/cards/prelude2/AtmosphericEnhancers';
 import {testGame} from '../../TestGame';
 import {TestPlayer} from '../../TestPlayer';
-import {cast, runAllActions, setOxygenLevel, setRulingParty, setTemperature, setVenusScaleLevel} from '../../TestingUtils';
+import {runAllActions, setOxygenLevel, setRulingParty, setTemperature, setVenusScaleLevel} from '../../TestingUtils';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
 import {IGame} from '../../../src/server/IGame';
 import {floaterCards} from '../../../src/server/cards/venusNext/floaterCards';
 import {MAX_OXYGEN_LEVEL, MAX_TEMPERATURE, MAX_VENUS_SCALE} from '../../../src/common/constants';
 import {PartyName} from '../../../src/common/turmoil/PartyName';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('AtmosphericEnhancers', () => {
   let card: AtmosphericEnhancers;
@@ -16,7 +17,7 @@ describe('AtmosphericEnhancers', () => {
 
   beforeEach(() => {
     card = new AtmosphericEnhancers();
-    [game, player] = testGame(1, {venusNextExtension: true});
+    [game, player] = testGame(1, {expansions: {venus: true}});
   });
 
   it('canPlay', () => {
@@ -30,7 +31,7 @@ describe('AtmosphericEnhancers', () => {
   });
 
   it('canPlay, turmoil', () => {
-    const [turmoilGame, turmoilPlayer] = testGame(1, {venusNextExtension: true, turmoilExtension: true});
+    const [turmoilGame, turmoilPlayer] = testGame(1, {expansions: {venus: true, turmoil: true}});
     turmoilPlayer.megaCredits = 5;
 
     expect(card.canPlay(turmoilPlayer)).is.true;

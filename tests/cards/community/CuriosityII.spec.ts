@@ -5,9 +5,12 @@ import {IGame} from '../../../src/server/IGame';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
 import {Phase} from '../../../src/common/Phase';
 import {TileType} from '../../../src/common/TileType';
-import {runAllActions, cast, testGame} from '../../TestingUtils';
+import {runAllActions, testGame} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
+import {cast} from '../../../src/common/utils/utils';
+import {SelectResource} from '@/server/inputs/SelectResource';
+import {SpaceBonus} from '@/common/boards/SpaceBonus';
 
 describe('CuriosityII', () => {
   let card: CuriosityII;
@@ -17,10 +20,10 @@ describe('CuriosityII', () => {
 
   beforeEach(() => {
     card = new CuriosityII();
-    [game, player, player2] = testGame(2, {aresExtension: true, aresHazards: false});
+    [game, player, player2] = testGame(2, {expansions: {ares: true}, aresHazards: false});
     game.phase = Phase.ACTION;
 
-    player.corporations.push(card);
+    player.playedCards.push(card);
     player.megaCredits = 2;
   });
 
@@ -80,5 +83,16 @@ describe('CuriosityII', () => {
 
     expect(player.cardsInHand).has.lengthOf(1);
     expect(player.megaCredits).to.eq(0);
+  });
+
+  it('Triggers when placing a tile on a standard resource space', () => {
+    const space = game.board.getAvailableSpacesOnLand(player).find((space) => space.bonus.length === 0)!;
+    space.bonus = [SpaceBonus.STANDARD_RESOURCE];
+    game.addCity(player, space);
+    runAllActions(game);
+    cast(player.popWaitingFor(), SelectResource).process({type: 'resource', resource: 'steel'});
+    runAllActions(game);
+
+    cast(player.popWaitingFor(), OrOptions);
   });
 });

@@ -10,7 +10,7 @@ import {Log} from '../src/common/logs/Log';
 import {Greens} from '../src/server/turmoil/parties/Greens';
 import {PoliticalAgendas} from '../src/server/turmoil/PoliticalAgendas';
 import {Reds} from '../src/server/turmoil/parties/Reds';
-import {CanPlayResponse, IProjectCard} from '../src/server/cards/IProjectCard';
+import {IProjectCard} from '../src/server/cards/IProjectCard';
 import {CardName} from '../src/common/cards/CardName';
 import {CardType} from '../src/common/cards/CardType';
 import {SpaceId} from '../src/common/Types';
@@ -22,6 +22,7 @@ import {CardRequirements} from '../src/server/cards/requirements/CardRequirement
 import {Warning} from '../src/common/cards/Warning';
 import {testGame as testGameProxy} from './TestGame';
 import {LogMessage} from '../src/common/logs/LogMessage';
+import {cast} from '@/common/utils/utils';
 
 /**
  * Creates a new game for testing. Has some hidden behavior for testing:
@@ -47,15 +48,15 @@ export function maxOutOceans(player: IPlayer, toValue: number = constants.MAX_OC
 }
 
 export function setTemperature(game: IGame, temperature: number) {
-  (game as any).temperature = temperature;
+  Reflect.set(game, 'temperature', temperature);
 }
 
 export function setOxygenLevel(game: IGame, oxygenLevel: number) {
-  (game as any).oxygenLevel = oxygenLevel;
+  Reflect.set(game, 'oxygenLevel', oxygenLevel);
 }
 
 export function setVenusScaleLevel(game: IGame, venusScaleLevel: number) {
-  (game as any).venusScaleLevel = venusScaleLevel;
+  Reflect.set(game, 'venusScaleLevel', venusScaleLevel);
 }
 
 export function addGreenery(player: IPlayer, spaceId?: SpaceId): Space {
@@ -98,18 +99,13 @@ export function setRulingParty(game: IGame, partyName: PartyName, policyId?: Pol
 
 // Just shortcuts to some often called methods
 // related to the deferred actions queue
-export function runAllActions(game: IGame) {
-  game.deferredActions.runAll(() => {});
+export function runAllActions(game: IGame): void {
+  game.drainQueue(() => {});
 }
 
-export function runNextAction(game: IGame) {
-  const action = game.deferredActions.pop();
-  return action?.execute();
-}
-
-export function forceGenerationEnd(game: IGame) {
-  while (game.deferredActions.pop() !== undefined) {} // eslint-disable-line no-empty
-  game.getPlayersInGenerationOrder().forEach((player) => player.pass());
+export function forceGenerationEnd(game: IGame): void {
+  while (game.deferredActions.pop() !== undefined) { /* empty */ }
+  game.playersInGenerationOrder.forEach((player) => player.pass());
   game.playerIsFinishedTakingActions();
 }
 
@@ -118,7 +114,7 @@ export function formatMessage(message: Message | string): string {
   if (typeof message === 'string') {
     return message;
   }
-  const text = Log.applyData(message, (datum) => datum.value.toString());
+  const text = Log.applyData(message, (datum) => Log.shortcode(datum) ?? datum.value.toString());
   const prefix = (message instanceof LogMessage && message.playerId) ?
     `(${message.playerId}): ` : '';
   return prefix + text;
@@ -127,12 +123,12 @@ export function formatMessage(message: Message | string): string {
 /**
  * Run a few tests to see that a canPlay or canAct behaves correctly in the face of reds costs.
  *
- * @param cb the code to invoke that indicates wheter the action can be taken.
+ * @param cb the code to invoke that indicates whether the action can be taken.
  * @param player player taking the action
  * @param initialMegacredits starting money
  * @param passingDelta additional money required to take this action when Reds are in power.. Typically a multiple of 3
  */
-export function testRedsCosts(cb: () => CanPlayResponse, player: IPlayer, initialMegacredits: number, passingDelta: number) {
+export function testRedsCosts(cb: () => boolean, player: IPlayer, initialMegacredits: number, passingDelta: number) {
   const turmoil = Turmoil.getTurmoil(player.game);
 
   {
@@ -163,16 +159,18 @@ export function testRedsCosts(cb: () => CanPlayResponse, player: IPlayer, initia
 }
 
 class FakeCard implements IProjectCard {
+  static idx = 0;
+
   public name = 'Fake Card' as CardName;
   public cost = 0;
   public tags = [];
   public requirements = [];
   public warnings = new Set<Warning>();
-  public canPlay(player: IPlayer) {
+  public canPlay(player: IPlayer): boolean {
     if (this.requirements.length === 0) {
       return true;
     }
-    return CardRequirements.compile(this.requirements).satisfies(player);
+    return CardRequirements.compile(this.requirements).satisfies(player, this);
   }
   public canPlayPostRequirements(): boolean {
     return true;
@@ -190,34 +188,21 @@ class FakeCard implements IProjectCard {
   public metadata = {};
   public resourceCount = 0;
   public tilesBuilt = [];
+  public addWarning(warning: Warning): void {
+    this.warnings.add(warning);
+  }
+  public clearWarnings(): void {
+    this.warnings.clear();
+  }
 }
 
 export function fakeCard(attrs: Partial<IProjectCard> = {}): IProjectCard {
   const card = new FakeCard();
   Object.assign(card, attrs);
+  if (attrs.name === undefined) {
+    card.name = 'Fake Card ' + FakeCard.idx++ as CardName;
+  }
   return card;
-}
-
-type ConstructorOf<T> = new (...args: any[]) => T;
-
-/**
- * Confirms `obj` is defined and of type `klass`, otherwise it throws an Error.
- *
- * Accepts `undefined` as class and fails when obj is not undefined.
- */
-export function cast<T>(obj: any, klass: ConstructorOf<T>): T;
-export function cast<T>(obj: any, klass: undefined): undefined;
-export function cast<T>(obj: any, klass: ConstructorOf<T> | undefined): T | undefined {
-  if (klass === undefined) {
-    if (obj !== undefined) {
-      throw new Error(`Expected undefined, got type ${obj.constructor.name}`);
-    }
-    return undefined;
-  }
-  if (!(obj instanceof klass)) {
-    throw new Error(`Not an instance of ${klass.name}: ${obj?.constructor?.name}`);
-  }
-  return obj;
 }
 
 export async function sleep(ms: number): Promise<void> {
@@ -228,7 +213,7 @@ export async function sleep(ms: number): Promise<void> {
 
 export function finishGeneration(game: IGame): void {
   const priorGeneration = game.generation;
-  game.getPlayersInGenerationOrder().forEach((player) => {
+  game.playersInGenerationOrder.forEach((player) => {
     game.playerHasPassed(player);
     game.playerIsFinishedTakingActions();
   });
@@ -262,8 +247,13 @@ export function churn(pi: PlayerInput | (() => PlayerInput | undefined) | undefi
  * Get the PlayerInput a player is waiting for. Expect it to be of type `klass` and call `f` with it.
  * Afterwards, call any additional callback.
  */
-export function doWait<T>(player: TestPlayer, klass: new (...args: any[]) => T, f: (waitingFor: T) => void) {
+export function doWait<T, A extends unknown[]>(player: TestPlayer, klass: new (...args: A) => T, f: (waitingFor: T) => void) {
   const [waitingFor, cb] = player.popWaitingFor2();
   f(cast(waitingFor, klass));
   cb?.();
+}
+
+export function simulateFinishingAction(player: IPlayer) {
+  player.actionsTakenThisGame++;
+  player.actionsTakenThisRound++;
 }

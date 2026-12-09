@@ -24,27 +24,29 @@ describe('ApiGame', () => {
 
   it('invalid id', async () => {
     const player = TestPlayer.BLACK.newPlayer();
-    scaffolding.ctx.gameLoader.add(Game.newInstance('game-valid-id', [player], player));
+    scaffolding.ctx.gameLoader.add(Game.newInstance('game-valid-id', [player], player.id, 'spectatorid'));
     scaffolding.url = '/api/game?id=invalidId';
     await scaffolding.get(ApiGame.INSTANCE, res);
-    expect(res.statusCode).eq(statusCode.notFound);
-    expect(res.content).eq('Not found: game not found');
+    expect(res.statusCode).eq(statusCode.badRequest);
+    expect(res.content).eq('Bad request: invalid game id');
   });
 
   it('valid id', async () => {
     const player = TestPlayer.BLACK.newPlayer();
-    scaffolding.ctx.gameLoader.add(Game.newInstance('game-valid-id', [player], player));
+    scaffolding.ctx.gameLoader.add(Game.newInstance('game-valid-id', [player], player.id, 'spectatorid'));
     scaffolding.url = '/api/game?id=game-valid-id';
     await scaffolding.get(ApiGame.INSTANCE, res);
     // This test is probably brittle.
     const json = JSON.parse(res.content);
     json.expectedPurgeTimeMs = -1;
+    json.name = 'game-name';
     expect(json).deep.eq(
       {
         'activePlayer': 'black',
         'expectedPurgeTimeMs': -1,
         'id': 'game-valid-id',
         'lastSoloGeneration': 14,
+        'name': 'game-name',
         'phase': 'research',
         'players': [
           {
@@ -53,23 +55,20 @@ describe('ApiGame', () => {
             'name': 'player-black',
           },
         ],
+        'spectatorId': 'spectatorid',
         'gameOptions': {
           'altVenusBoard': false,
           'aresExtremeVariant': false,
           'bannedCards': [],
           'boardName': 'tharsis',
           'draftVariant': false,
-          'escapeVelocityBonusSeconds': 2,
-          'escapeVelocityMode': false,
-          'escapeVelocityPenalty': 1,
-          'escapeVelocityPeriod': 2,
-          'escapeVelocityThreshold': 30,
           'expansions': {
             'ares': false,
             'ceo': false,
             'colonies': false,
             'community': false,
             'corpera': true,
+            'deltaProject': false,
             'moon': false,
             'pathfinders': false,
             'prelude': false,
@@ -84,19 +83,32 @@ describe('ApiGame', () => {
           'includedCards': [],
           'includeFanMA': false,
           'initialDraftVariant': false,
+          'ceosDraftVariant': false,
           'politicalAgendasExtension': 'Standard',
           'preludeDraftVariant': false,
           'randomMA': 'No randomization',
           'removeNegativeGlobalEvents': false,
           'requiresMoonTrackCompletion': false,
           'requiresVenusTrackCompletion': false,
-          'showOtherPlayersVP': false,
+          'showVP': 'yours',
           'showTimers': true,
           'shuffleMapOption': false,
           'solarPhaseOption': false,
           'soloTR': false,
           'twoCorpsVariant': false,
           'undoOption': false,
+
+          'aresHazards': true,
+          'customCeos': [],
+          'customColoniesList': [],
+          'customCorporationsList': [],
+          'customPreludes': [],
+          'modularMA': false,
+          'moonStandardProjectVariant': false,
+          'moonStandardProjectVariant1': false,
+          'startingCeos': 3,
+          'startingCorporations': 2,
+          'startingPreludes': 4,
         },
       },
     );

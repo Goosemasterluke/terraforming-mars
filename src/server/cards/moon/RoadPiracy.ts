@@ -14,7 +14,6 @@ import {SelectAmount} from '../../inputs/SelectAmount';
 import {Resource} from '../../../common/Resource';
 import {sum} from '../../../common/utils/utils';
 import {Message} from '../../../common/logs/Message';
-import {SimpleDeferredAction} from '../../deferredActions/DeferredAction';
 import {Priority} from '../../deferredActions/Priority';
 
 export class RoadPiracy extends Card implements IProjectCard {
@@ -41,7 +40,7 @@ export class RoadPiracy extends Card implements IProjectCard {
   private generateOption(player: IPlayer, resource: Resource, title: Message, limit: number) {
     const selectAmounts = [];
     const ledger: Map<IPlayer, number> = new Map();
-    for (const opponent of player.getOpponents()) {
+    for (const opponent of player.opponents) {
       if (opponent.stock.get(resource) > 0 && !opponent.alloysAreProtected()) {
         const selectAmount =
           new SelectAmount(
@@ -76,7 +75,7 @@ export class RoadPiracy extends Card implements IProjectCard {
 
 
   public override bespokePlay(player: IPlayer) {
-    player.game.defer(new SimpleDeferredAction(player, () => this.do(player)), Priority.ATTACK_OPPONENT);
+    player.defer(() => this.do(player), Priority.ATTACK_OPPONENT);
     return undefined;
   }
 

@@ -21,7 +21,7 @@ describe('HighTempSuperconductors', () => {
 
   beforeEach(() => {
     card = new HighTempSuperconductors();
-    [game, player] = testGame(1, {turmoilExtension: true});
+    [game, player] = testGame(1, {expansions: {turmoil: true}});
     turmoil = Turmoil.getTurmoil(game);
   });
 
@@ -68,7 +68,7 @@ describe('HighTempSuperconductors', () => {
 
   it('double-discount with Thorgate', () => {
     player.playedCards.push(card);
-    player.corporations.push(new Thorgate());
+    player.playedCards.push(new Thorgate());
 
     const powerPlant = new PowerPlantStandardProject();
     player.megaCredits = powerPlant.cost - 7;

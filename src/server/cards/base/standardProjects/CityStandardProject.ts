@@ -24,19 +24,19 @@ export class CityStandardProject extends StandardProjectCard {
   }
 
   public override canPayWith(player: IPlayer) {
-    if (player.getPlayedCard(CardName.PREFABRICATION_OF_HUMAN_HABITATS)) {
+    if (player.tableau.get(CardName.PREFABRICATION_OF_HUMAN_HABITATS)) {
       return {steel: true};
     } else {
       return {};
     }
   }
 
-  public override canAct(player: IPlayer): boolean {
+  protected override bespokeCanAct(player: IPlayer): boolean {
     // This is pricey because it forces calling canPlayOptions twice.
     if (player.game.board.getAvailableSpacesForCity(player, this.canPlayOptions(player)).length === 0) {
       return false;
     }
-    return super.canAct(player);
+    return true;
   }
 
   actionEssence(player: IPlayer): void {

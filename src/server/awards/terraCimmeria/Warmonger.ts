@@ -5,10 +5,10 @@ import {IAward} from '../IAward';
 
 export class Warmonger implements IAward {
   public readonly name = 'Warmonger';
-  public readonly description = 'Play the most cards that reduce other players\' resources or production, INCLUDING EVENTS';
+  public readonly description = 'Have the most cards in play that reduce other players\' resources or production, INCLUDING EVENTS';
 
   public getScore(player: IPlayer): number {
-    return player.tableau.filter(Warmonger.include).length;
+    return player.tableau.filter(Warmonger.include).length + player.warmongerCards;
   }
 
   // Public for testing
@@ -23,8 +23,12 @@ export class Warmonger implements IAward {
   public static autoInclude(card: ICard) {
     if (card.behavior !== undefined) {
       const behavior = card.behavior;
-      if (behavior.removeAnyPlants !== undefined) return true;
-      if (behavior.decreaseAnyProduction !== undefined) return true;
+      if (behavior.removeAnyPlants !== undefined) {
+        return true;
+      }
+      if (behavior.decreaseAnyProduction !== undefined) {
+        return true;
+      }
     }
     return false;
   }
@@ -35,6 +39,7 @@ export class Warmonger implements IAward {
     // Base + Corp Era
     CardName.ANTS,
     CardName.ASTEROID_MINING_CONSORTIUM,
+    CardName.COMET_FOR_VENUS,
     CardName.ENERGY_TAPPING,
     CardName.FLOODING,
     CardName.GREAT_ESCARPMENT_CONSORTIUM,
@@ -57,6 +62,7 @@ export class Warmonger implements IAward {
     CardName.THE_DARKSIDE_OF_THE_MOON_SYNDICATE,
     // Pathfinders
     CardName.DUST_STORM,
+    CardName.PUBLIC_SPONSORED_GRANT,
     CardName.SMALL_COMET,
     CardName.SOLAR_STORM,
     // CEOs
@@ -71,10 +77,10 @@ export class Warmonger implements IAward {
     CardName.HACKERS_UNDERWORLD,
     CardName.HIRED_RAIDERS_UNDERWORLD,
     CardName.INVESTIGATIVE_JOURNALISM,
+    CardName.MERCENARY_SQUAD,
     CardName.MONOPOLY,
     CardName.PLANT_TAX,
     CardName.RECKLESS_DETONATION,
-    CardName.SERVER_SABOTAGE,
     CardName.SPACE_PRIVATEERS,
     // Prelude 2
     CardName.RECESSION,

@@ -1,9 +1,10 @@
 import {BaseMilestone} from '../IMilestone';
 import {IPlayer} from '../../IPlayer';
 import {isSpecialTileSpace, Board} from '../../boards/Board';
-import {MoonExpansion} from '../../moon/MoonExpansion';
+import {IMarsBot} from '@/server/automa/IMarsBot';
 
 export class LandSpecialist extends BaseMilestone {
+  public readonly automaDescription = '3+ bonus cards destroyed';
   constructor() {
     super(
       'Land Specialist',
@@ -11,19 +12,21 @@ export class LandSpecialist extends BaseMilestone {
       3);
   }
   public getScore(player: IPlayer): number {
-    const spaces = player.game.board.spaces
-      .filter(Board.ownedBy(player))
-      .filter(isSpecialTileSpace);
+    const marsSpaces = player.game.board.spaces;
+    const marsCount = marsSpaces.filter(Board.ownedBy(player))
+      .filter(isSpecialTileSpace).length;
 
-    const marsCount = spaces.length;
-    // Repeated in SpaceRaceToMars
-    const moonCount = MoonExpansion.ifElseMoon(player.game, (moonData) => {
-      return moonData.moon.spaces
-        .filter(Board.ownedBy(player))
-        .filter(isSpecialTileSpace)
-        .length;
-    },
-    () => 0);
+    const moonSpaces = player.game.moonData?.moon.spaces ?? [];
+    const moonCount = moonSpaces
+      .filter(Board.ownedBy(player))
+      .filter(isSpecialTileSpace)
+      .length;
+
     return marsCount + moonCount;
+  }
+
+  /** MarsBot needs 3 destroyed bonus cards (rulebook C p.10, which calls it Specialist). */
+  public marsBotCanClaim(marsBot: IMarsBot): boolean {
+    return marsBot.destroyedBonusCards >= 3;
   }
 }

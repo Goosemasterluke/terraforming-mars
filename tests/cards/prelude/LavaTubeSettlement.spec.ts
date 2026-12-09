@@ -1,13 +1,14 @@
 import {expect} from 'chai';
 import {LavaTubeSettlement} from '../../../src/server/cards/prelude/LavaTubeSettlement';
 import {Resource} from '../../../src/common/Resource';
-import {SpaceName} from '../../../src/common/boards/SpaceName';
 import {TileType} from '../../../src/common/TileType';
-import {cast, runAllActions, testGame} from '../../TestingUtils';
+import {runAllActions, testGame} from '../../TestingUtils';
 import {assertPlaceCity} from '../../assertions';
 import {BoardName} from '../../../src/common/boards/BoardName';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {toID} from '../../../src/common/utils/utils';
+import {cast} from '../../../src/common/utils/utils';
+import {KingdomofTauraro} from '@/server/cards/underworld/KingdomofTauraro';
 
 describe('LavaTubeSettlement', () => {
   let card: LavaTubeSettlement;
@@ -24,11 +25,12 @@ describe('LavaTubeSettlement', () => {
   it('Cannot play if no volcanic spaces left', () => {
     const [game, player, otherPlayer] = testGame(2);
     player.production.add(Resource.ENERGY, 1);
-    game.addTile(player, game.board.getSpaceOrThrow(SpaceName.THARSIS_THOLUS), {tileType: TileType.LAVA_FLOWS});
-    game.addTile(player, game.board.getSpaceOrThrow(SpaceName.ARSIA_MONS), {tileType: TileType.LAVA_FLOWS});
-    game.addTile(player, game.board.getSpaceOrThrow(SpaceName.PAVONIS_MONS), {tileType: TileType.LAVA_FLOWS});
+    const [first, ...rest] = game.board.volcanicSpaceIds.map((id) => game.board.getSpaceOrThrow(id));
+    for (const space of rest) {
+      game.addTile(player, space, {tileType: TileType.LAVA_FLOWS});
+    }
 
-    game.board.getSpaceOrThrow(SpaceName.ASCRAEUS_MONS).player = otherPlayer; // land claim
+    first.player = otherPlayer; // land claim
 
     expect(card.canPlay(player)).is.not.true;
   });
@@ -68,5 +70,37 @@ describe('LavaTubeSettlement', () => {
 
     const selectSpace = cast(player.popWaitingFor(), SelectSpace);
     expect(selectSpace.spaces.map(toID)).to.have.members(game.board.getAvailableSpacesForCity(player).map(toID));
+  });
+
+  it('Kingdom of Tauraro must place next to own excavation marker, if possible', () => {
+    const [game, player] = testGame(2, {expansions: {underworld: true}});
+    player.playedCards.push(new KingdomofTauraro());
+    player.production.add(Resource.ENERGY, 1);
+
+    const board = game.board;
+    const volcanicSpace = board.getSpaceOrThrow(board.volcanicSpaceIds[0]);
+    const markedSpace = board.getAdjacentSpaces(volcanicSpace)[0];
+    markedSpace.excavator = player;
+    const expected = board.getAdjacentSpaces(markedSpace).filter((space) => space.volcanic === true);
+
+    card.play(player);
+    runAllActions(game);
+
+    const selectSpace = cast(player.popWaitingFor(), SelectSpace);
+    expect(selectSpace.spaces).to.have.members(expected);
+    expect(selectSpace.spaces).includes(volcanicSpace);
+    expect(selectSpace.spaces).to.have.length.lessThan(board.volcanicSpaceIds.length);
+  });
+
+  it('Kingdom of Tauraro may place on any volcanic space when none are next to own tiles', () => {
+    const [game, player] = testGame(2, {expansions: {underworld: true}});
+    player.playedCards.push(new KingdomofTauraro());
+    player.production.add(Resource.ENERGY, 1);
+
+    card.play(player);
+    runAllActions(game);
+
+    const selectSpace = cast(player.popWaitingFor(), SelectSpace);
+    expect(selectSpace.spaces.map(toID)).to.have.members(game.board.volcanicSpaceIds);
   });
 });

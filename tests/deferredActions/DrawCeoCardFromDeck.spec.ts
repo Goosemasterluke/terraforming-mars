@@ -1,11 +1,12 @@
 import {expect} from 'chai';
 import {ICeoCard} from '../../src/server/cards/ceos/ICeoCard';
 import {SelectCard} from '../../src/server/inputs/SelectCard';
-import {formatMessage, cast, runAllActions} from '../TestingUtils';
+import {formatMessage, runAllActions} from '../TestingUtils';
 import {testGame} from '../TestGame';
 import {CeoCard} from '../../src/server/cards/ceos/CeoCard';
 import {CardName} from '../../src/common/cards/CardName';
 import {DrawCeoCardFromDeck} from '../../src/server/deferredActions/DrawCeoCardFromDeck';
+import {cast} from '../../src/common/utils/utils';
 class UnPlayableCeo extends CeoCard {
   constructor() {
     super({
@@ -17,11 +18,15 @@ class UnPlayableCeo extends CeoCard {
   override canPlay(): boolean {
     return false;
   }
+
+  public action() {
+    return undefined;
+  }
 }
 
 describe('DrawCeoCardFromDeck', () => {
   it('execute', () => {
-    const [game, player] = testGame(1, {ceoExtension: true});
+    const [game, player] = testGame(1, {expansions: {ceo: true}});
     let card: ICeoCard | undefined;
     const action = new DrawCeoCardFromDeck(player, 3).andThen((c) => card = c);
 
@@ -34,8 +39,8 @@ describe('DrawCeoCardFromDeck', () => {
     expect(game.ceoDeck.discardPile).has.length(2);
   });
 
-  it('one unplauable CEO', () => {
-    const [game, player] = testGame(1, {ceoExtension: true});
+  it('one unplayable CEO', () => {
+    const [game, player] = testGame(1, {expansions: {ceo: true}});
     game.ceoDeck.drawPile.push(new UnPlayableCeo());
     let card: ICeoCard | undefined;
     const action = new DrawCeoCardFromDeck(player, 3).andThen((c) => card = c);
@@ -51,7 +56,7 @@ describe('DrawCeoCardFromDeck', () => {
   });
 
   it('No playable CEOs', () => {
-    const [game, player] = testGame(1, {ceoExtension: true});
+    const [game, player] = testGame(1, {expansions: {ceo: true}});
     expect(game.ceoDeck.discardPile).is.empty;
     game.ceoDeck.drawPile.push(new UnPlayableCeo(), new UnPlayableCeo(), new UnPlayableCeo());
 

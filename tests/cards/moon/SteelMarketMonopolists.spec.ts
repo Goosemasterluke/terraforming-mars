@@ -2,11 +2,12 @@ import {IGame} from '../../../src/server/IGame';
 import {testGame} from '../../TestGame';
 import {MoonData} from '../../../src/server/moon/MoonData';
 import {MoonExpansion} from '../../../src/server/moon/MoonExpansion';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {SteelMarketMonopolists} from '../../../src/server/cards/moon/SteelMarketMonopolists';
 import {expect} from 'chai';
 import {SelectAmount} from '../../../src/server/inputs/SelectAmount';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('SteelMarketMonopolists', () => {
   let game: IGame;
@@ -15,7 +16,7 @@ describe('SteelMarketMonopolists', () => {
   let card: SteelMarketMonopolists;
 
   beforeEach(() => {
-    [game, player] = testGame(1, {moonExpansion: true});
+    [game, player] = testGame(1, {expansions: {moon: true}});
     moonData = MoonExpansion.moonData(game);
     card = new SteelMarketMonopolists();
   });
@@ -25,9 +26,9 @@ describe('SteelMarketMonopolists', () => {
     player.megaCredits = card.cost;
 
     moonData.miningRate = 3;
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
     moonData.miningRate = 2;
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
   });
 
   it('can act - buy', () => {

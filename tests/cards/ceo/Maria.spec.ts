@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {IGame} from '../../../src/server/IGame';
-import {cast, forceGenerationEnd, runAllActions} from '../../TestingUtils';
+import {forceGenerationEnd, runAllActions} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
 import {SelectColony} from '../../../src/server/inputs/SelectColony';
@@ -9,6 +9,9 @@ import {Venus} from '../../../src/server/cards/community/Venus';
 import {Celestic} from '../../../src/server/cards/venusNext/Celestic';
 import {IapetusII} from '../../../src/server/cards/pathfinders/IapetusII';
 import {CollegiumCopernicus} from '../../../src/server/cards/pathfinders/CollegiumCopernicus';
+import {Callisto} from '../../../src/server/colonies/Callisto';
+import {Titan} from '../../../src/server/colonies/Titan';
+import {cast, toName} from '../../../src/common/utils/utils';
 
 describe('Maria', () => {
   let card: Maria;
@@ -18,7 +21,7 @@ describe('Maria', () => {
 
   beforeEach(() => {
     card = new Maria();
-    [game, player, player2] = testGame(2, {ceoExtension: true, coloniesExtension: true});
+    [game, player, player2] = testGame(2, {expansions: {ceo: true, colonies: true}});
   });
 
   it('Can act', () => {
@@ -34,6 +37,19 @@ describe('Maria', () => {
     selectColony.cb(selectedColony);
     expect(game.colonies).to.contain(selectedColony);
     expect(game.colonies).has.length(coloniesInPlay + 1);
+  });
+
+  it('Draws from discarded colonies without mutating their order', () => {
+    game.discardedColonies = [new Titan(), new Callisto()];
+
+    cast(card.action(player), undefined);
+    runAllActions(player.game);
+
+    const selectColony = cast(player.popWaitingFor(), SelectColony);
+    const drawnColonyNames = selectColony.colonies.map(toName);
+    expect(drawnColonyNames).has.length(1);
+    expect(['Titan', 'Callisto']).contains(drawnColonyNames[0]);
+    expect(game.discardedColonies.map(toName)).deep.eq(['Titan', 'Callisto']);
   });
 
   it('Takes action in Generation 4', () => {
@@ -60,7 +76,7 @@ describe('Maria', () => {
   });
 
   it('Takes action - chooses Venus, which is activated', () => {
-    player2.corporations.push(new Celestic());
+    player2.playedCards.push(new Celestic());
     const venus = new Venus();
     game.discardedColonies = [];
     game.discardedColonies.push(venus);
@@ -74,7 +90,7 @@ describe('Maria', () => {
     expect(venus.colonies).is.not.empty;
   });
 
-  it('Takes action - chooses Ieptus II, which is not activated', () => {
+  it('Takes action - chooses Iapetus II, which is not activated', () => {
     const iapetusii = new IapetusII();
     game.discardedColonies = [];
     game.discardedColonies.push(iapetusii);
@@ -88,8 +104,8 @@ describe('Maria', () => {
     expect(iapetusii.colonies).is.empty;
   });
 
-  it('Takes action - chooses Ieptus II, which is activated', () => {
-    player2.corporations.push(new CollegiumCopernicus());
+  it('Takes action - chooses Iapetus II, which is activated', () => {
+    player2.playedCards.push(new CollegiumCopernicus());
     const iapetusii = new IapetusII();
     game.discardedColonies = [];
     game.discardedColonies.push(iapetusii);

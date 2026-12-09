@@ -1,4 +1,5 @@
 /** Tags that belong in `CardRenderItem.secondaryTag` that aren't part of `Tags`. */
+// eslint-disable-next-line no-restricted-syntax
 export enum AltSecondaryTag {
   // 'req' => used for Cutting Edge Technology's discount on cards with requirements
   REQ = 'req',
@@ -12,7 +13,7 @@ export enum AltSecondaryTag {
 
   MOON_MINING_RATE = 'moon-mine',
   MOON_HABITAT_RATE = 'moon-colony',
-  MOON_LOGISTICS_RATE = 'moon-road',
+  MOON_LOGISTIC_RATE = 'moon-road',
 
   NO_PLANETARY_TAG = 'no_planetary_tag',
   WILD_RESOURCE = 'wild-resource',

@@ -6,11 +6,12 @@ import {WGProject} from '../../../src/server/cards/prelude2/WGProject';
 import {SmeltingPlant} from '../../../src/server/cards/prelude/SmeltingPlant';
 import {IGame} from '../../../src/server/IGame';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
 import {IPreludeCard} from '../../../src/server/cards/prelude/IPreludeCard';
 import {BusinessEmpire} from '../../../src/server/cards/prelude/BusinessEmpire';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('WGProject', () => {
   let card: WGProject;
@@ -24,7 +25,7 @@ describe('WGProject', () => {
 
   beforeEach(() => {
     card = new WGProject();
-    [game, player] = testGame(2, {preludeExtension: true, turmoilExtension: true});
+    [game, player] = testGame(2, {expansions: {prelude: true, turmoil: true}});
     smeltingPlant = new SmeltingPlant();
     donation = new Donation();
     hugeAsteroid = new HugeAsteroid();
@@ -53,7 +54,7 @@ describe('WGProject', () => {
 
     selectCard.cb([donation]);
 
-    expect(player.playedCards).deep.eq([donation]);
+    expect(player.playedCards.asArray()).deep.eq([donation]);
     expect(game.preludeDeck.discardPile).to.have.members([businessEmpire, smeltingPlant]);
   });
 
@@ -71,7 +72,7 @@ describe('WGProject', () => {
     runAllActions(game);
 
     expect(player.megaCredits).eq(15);
-    expect(player.playedCards).is.empty;
+    expect(player.playedCards.length).eq(0);
     expect(game.preludeDeck.discardPile).to.have.members([galileanMining, businessEmpire, hugeAsteroid]);
   });
 });

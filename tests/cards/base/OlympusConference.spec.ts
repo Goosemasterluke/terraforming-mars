@@ -3,14 +3,16 @@ import {Bushes} from '../../../src/server/cards/base/Bushes';
 import {MarsUniversity} from '../../../src/server/cards/base/MarsUniversity';
 import {OlympusConference} from '../../../src/server/cards/base/OlympusConference';
 import {Research} from '../../../src/server/cards/base/Research';
-import {AdaptationTechnology} from '../../../src/server//cards/base/AdaptationTechnology';
+import {AdaptationTechnology} from '../../../src/server/cards/base/AdaptationTechnology';
 import {DeferredActionsQueue} from '../../../src/server/deferredActions/DeferredActionsQueue';
 import {IGame} from '../../../src/server/IGame';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
 import {TestPlayer} from '../../TestPlayer';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {testGame} from '../../TestGame';
 import {Leavitt} from '../../../src/server/cards/community/Leavitt';
+import {HyperspaceDrivePrototype} from '../../../src/server/cards/underworld/HyperspaceDrivePrototype';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('OlympusConference', () => {
   let card: OlympusConference;
@@ -85,7 +87,7 @@ describe('OlympusConference', () => {
     const marsUniversity = new MarsUniversity();
     const scienceTagCard = new AdaptationTechnology();
 
-    // Olypus Conference played before Mars University
+    // Olympus Conference played before Mars University
     player.playedCards.push(card);
     player.playedCards.push(marsUniversity);
     card.resourceCount = 1;
@@ -105,7 +107,7 @@ describe('OlympusConference', () => {
 
     // Reset the state
     game.deferredActions = new DeferredActionsQueue();
-    player.playedCards = [];
+    player.playedCards.set();
 
 
     // Mars University played before Olympus Conference
@@ -134,5 +136,20 @@ describe('OlympusConference', () => {
     runAllActions(game);
     cast(player.popWaitingFor(), undefined);
     expect(card.resourceCount).to.eq(1);
+  });
+
+  it('Allows for resource to be added first when Hyperspace Drive Prototype is played', () => {
+    player.playedCards.push(card);
+    card.resourceCount = 0;
+    const hyperspaceDrivePrototype = new HyperspaceDrivePrototype();
+    player.playCard(hyperspaceDrivePrototype);
+    runAllActions(game);
+
+    const orOptions = cast(player.popWaitingFor(), OrOptions);
+    game.deferredActions.pop();
+    orOptions.options[0].cb();
+
+    expect(card.resourceCount).to.eq(0);
+    expect(player.cardsInHand).has.lengthOf(1);
   });
 });

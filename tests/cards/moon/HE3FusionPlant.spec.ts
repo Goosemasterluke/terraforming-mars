@@ -14,7 +14,7 @@ describe('HE3FusionPlant', () => {
   let moonData: MoonData;
 
   beforeEach(() => {
-    [game, player] = testGame(1, {moonExpansion: true});
+    [game, player] = testGame(1, {expansions: {moon: true}});
     card = new HE3FusionPlant();
     moonData = MoonExpansion.moonData(game);
   });
@@ -24,10 +24,10 @@ describe('HE3FusionPlant', () => {
     player.megaCredits = card.cost;
 
     moonData.miningRate = 2;
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     moonData.miningRate = 1;
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
   });
 
   it('play', () => {

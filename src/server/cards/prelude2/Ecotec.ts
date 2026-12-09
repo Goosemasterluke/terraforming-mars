@@ -3,13 +3,14 @@ import {CardName} from '../../../common/cards/CardName';
 import {CardRenderer} from '../render/CardRenderer';
 import {Tag} from '../../../common/cards/Tag';
 import {IPlayer} from '../../IPlayer';
-import {IProjectCard} from '../IProjectCard';
+import {ICard} from '../ICard';
 import {CardResource} from '../../../common/CardResource';
 import {Resource} from '../../../common/Resource';
 import {OrOptions} from '../../inputs/OrOptions';
 import {SelectOption} from '../../inputs/SelectOption';
 import {SelectCard} from '../../inputs/SelectCard';
 import {ICorporationCard} from '../corporation/ICorporationCard';
+import {message} from '../../logs/MessageBuilder';
 
 export class Ecotec extends CorporationCard implements ICorporationCard {
   constructor() {
@@ -35,45 +36,44 @@ export class Ecotec extends CorporationCard implements ICorporationCard {
     });
   }
 
-  public override bespokePlay(player: IPlayer) {
-    this.onCardPlayed(player, this);
-    return undefined;
-  }
-
-  public onCardPlayed(player: IPlayer, card: IProjectCard) {
-    if (!player.isCorporation(this.name)) {
-      return undefined;
-    }
-    const resourceCount = player.tags.cardTagCount(card, [Tag.ANIMAL, Tag.PLANT, Tag.MICROBE]);
-    if (resourceCount === 0) {
-      return undefined;
+  private process(player: IPlayer, count: number): void {
+    if (count === 0) {
+      return;
     }
 
     const microbeCards = player.getResourceCards(CardResource.MICROBE);
     if (microbeCards.length === 0) {
-      player.stock.add(Resource.PLANTS, resourceCount, {log: true});
-      return undefined;
+      player.stock.add(Resource.PLANTS, count, {log: true});
+      return;
     }
 
-    for (let i = 0; i < resourceCount; i++) {
-      player.defer(
-        () => new OrOptions(
-          new SelectCard(
-            'Select card to gain a microbe',
-            'Add microbe',
-            microbeCards)
-            .andThen(([card]) => {
-              player.addResourceTo(card, {qty: 1, log: true});
-              return undefined;
-            }),
+    for (let i = 0; i < count; i++) {
+      const gainPlant = new SelectOption('Gain plant').andThen(() => {
+        player.stock.add(Resource.PLANTS, 1, {log: true});
+        return undefined;
+      });
 
-          new SelectOption('Gain plant').andThen(() => {
-            player.stock.add(Resource.PLANTS, 1, {log: true});
-            return undefined;
-          }),
-        ),
+      const addMicrobe = new SelectCard('Select card to add a microbe', 'Add microbe', microbeCards)
+        .andThen(([card]) => {
+          player.addResourceTo(card, {qty: 1, log: true});
+          return undefined;
+        })
+        .maybeConvertToSelectOption(message('Add microbe to ${0}', (b) => b.card(microbeCards[0])));
+
+      player.defer(
+        () => new OrOptions(addMicrobe, gainPlant),
       );
     }
+  }
+
+  public onCardPlayed(player: IPlayer, card: ICard) {
+    this.process(player, player.tags.cardTagCount(card, [Tag.ANIMAL, Tag.PLANT, Tag.MICROBE]));
     return undefined;
+  }
+
+  public onNonCardTagAdded(player: IPlayer, tag: Tag): void {
+    if (tag === Tag.PLANT) {
+      this.process(player, 1);
+    }
   }
 }

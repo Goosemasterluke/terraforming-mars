@@ -1,11 +1,13 @@
-import {DATA_VALUE, FLOATERS_VALUE, MICROBES_VALUE, GRAPHENE_VALUE, SEED_VALUE, CORRUPTION_VALUE} from '../constants';
+import {DATA_VALUE, FLOATERS_VALUE, MICROBES_VALUE, GRAPHENE_VALUE, SEED_VALUE} from '../constants';
 import {SpendableResource, SPENDABLE_RESOURCES} from './Spendable';
+import {comparing, reversed} from '@/common/utils/Ordering';
+import {isObject} from '@/common/utils/utils';
 
 /**
  * The units of resources to deduct from the player's play area. These resources are all worth
  * megacredits under certain conditions.
  *
- * At this point, megaCredits means actual money, because (for instance if the player was Helion) they
+ * At this point, megacredits means actual money, because (for instance if the player was Helion) they
  * probably chose to spend money instead of heat.
  *
  * Exception: Player.pay({heat}) still triggers asking the caller if they want to spend Stormcraft resources.
@@ -13,15 +15,19 @@ import {SpendableResource, SPENDABLE_RESOURCES} from './Spendable';
 export type Payment = {[k in SpendableResource]: number};
 
 export function isPayment(obj: unknown): obj is Payment {
-  if (typeof obj !== 'object') return false;
-  if (!obj) return false;
-  const h = obj as Payment; // Still might not be Payment, but h is does not escape this method.
+  if (!isObject(obj)) {
+    return false;
+  }
+  const h = obj as Payment; // Still might not be Payment, but h as is does not escape this method.
+  if (Object.keys(h).length !== SPENDABLE_RESOURCES.length) {
+    return false;
+  }
   return SPENDABLE_RESOURCES.every((key) =>
-    h.hasOwnProperty(key) && typeof h[key] === 'number' && !isNaN(h[key]));
+    h.hasOwnProperty(key) && Number.isInteger(h[key]) && h[key] >= 0);
 }
 
-export const DEFAULT_PAYMENT_VALUES: Record<SpendableResource, number> = {
-  megaCredits: 1,
+export const DEFAULT_PAYMENT_VALUES = {
+  megacredits: 1,
   steel: 2,
   titanium: 3,
   heat: 1,
@@ -35,51 +41,81 @@ export const DEFAULT_PAYMENT_VALUES: Record<SpendableResource, number> = {
   auroraiData: DATA_VALUE,
   graphene: GRAPHENE_VALUE,
   kuiperAsteroids: 1,
-  corruption: CORRUPTION_VALUE,
+} satisfies Record<SpendableResource, number>;
+
+const EMPTY: Readonly<Payment> = {
+  heat: 0,
+  megacredits: 0,
+  steel: 0,
+  titanium: 0,
+  plants: 0,
+  microbes: 0,
+  floaters: 0,
+  lunaArchivesScience: 0,
+  spireScience: 0,
+  seeds: 0,
+  auroraiData: 0,
+  graphene: 0,
+  kuiperAsteroids: 0,
 } as const;
 
-export namespace Payment {
-  export const EMPTY: Readonly<Payment> = {
-    heat: 0,
-    megaCredits: 0,
-    steel: 0,
-    titanium: 0,
-    plants: 0,
-    microbes: 0,
-    floaters: 0,
-    lunaArchivesScience: 0,
-    spireScience: 0,
-    seeds: 0,
-    auroraiData: 0,
-    graphene: 0,
-    kuiperAsteroids: 0,
-    corruption: 0,
-  } as const;
-
-  export function of(payment: Partial<Payment>) : Payment {
-    return {
-      auroraiData: payment.auroraiData ?? 0,
-      floaters: payment.floaters ?? 0,
-      heat: payment.heat ?? 0,
-      lunaArchivesScience: payment.lunaArchivesScience ?? 0,
-      spireScience: payment.spireScience ?? 0,
-      megaCredits: payment.megaCredits ?? 0,
-      microbes: payment.microbes ?? 0,
-      seeds: payment.seeds ?? 0,
-      steel: payment.steel ?? 0,
-      titanium: payment.titanium ?? 0,
-      graphene: payment.graphene ?? 0,
-      kuiperAsteroids: payment.kuiperAsteroids ?? 0,
-      plants: payment.plants ?? 0,
-      corruption: payment.corruption ?? 0,
-    };
-  }
+function of(payment: Partial<Payment>) : Payment {
+  return {
+    auroraiData: payment.auroraiData ?? 0,
+    floaters: payment.floaters ?? 0,
+    heat: payment.heat ?? 0,
+    lunaArchivesScience: payment.lunaArchivesScience ?? 0,
+    spireScience: payment.spireScience ?? 0,
+    megacredits: payment.megacredits ?? 0,
+    microbes: payment.microbes ?? 0,
+    seeds: payment.seeds ?? 0,
+    steel: payment.steel ?? 0,
+    titanium: payment.titanium ?? 0,
+    graphene: payment.graphene ?? 0,
+    kuiperAsteroids: payment.kuiperAsteroids ?? 0,
+    plants: payment.plants ?? 0,
+  };
 }
+
+const ICONS = {
+  megacredits: ':r:mc:',
+  steel: ':r:steel:',
+  titanium: ':r:titanium:',
+  heat: ':r:heat:',
+  plants: ':r:plants:',
+  microbes: ':cr:microbe:',
+  floaters: ':cr:floater:',
+  lunaArchivesScience: ':cr:science:',
+  spireScience: ':cr:science:',
+  seeds: ':cr:seed:',
+  auroraiData: ':cr:data:',
+  graphene: ':cr:graphene:',
+  kuiperAsteroids: ':cr:asteroid:',
+} satisfies Record<SpendableResource, string>;
+
+const SORTED_FOR_LOG = SPENDABLE_RESOURCES.toSorted(reversed(comparing((key) => DEFAULT_PAYMENT_VALUES[key])));
+/** Describes a payment as markdown icon shortcodes for the log, e.g. `-3:r:mc: -1:r:steel:`. */
+function toLogString(payment: Payment | undefined): string {
+  if (payment !== undefined) {
+    const filtered = SORTED_FOR_LOG.filter((key) => payment[key] > 0);
+    if (filtered.length > 0) {
+      const parts = filtered.map((key) => `-${payment[key]}${ICONS[key]}`);
+      return parts.join(' ');
+    }
+  }
+  return '0';
+}
+
+export const Payment = {
+  EMPTY,
+  of,
+  toLogString,
+} as const;
 
 /**
  * See PaymentOptions.
  */
-type WaysToPay = Exclude<SpendableResource, 'megaCredits'> | 'lunaTradeFederationTitanium';
+type WaysToPay = Exclude<SpendableResource, 'megacredits'> | 'lunaTradeFederationTitanium';
 
 /**
  * PaymentOptions describes the ways you can pay for something.
@@ -92,7 +128,7 @@ type WaysToPay = Exclude<SpendableResource, 'megaCredits'> | 'lunaTradeFederatio
  * (good ol' titanium) and one describes a special behavior for the Luna Archives corporation that lets you
  * spend titanium in a new way.
  *
- * megaCredits is removed because it's always assumed and I think it's possibly special-cased the codebase.
+ * megacredits is removed because it's always assumed and I think it's possibly special-cased the codebase.
  * Could be smart to remove it, /shrug
  */
 export type PaymentOptions = {[k in WaysToPay]: boolean};

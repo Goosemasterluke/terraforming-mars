@@ -16,7 +16,7 @@ describe('MareNubiumMine', () => {
   let card: MareNubiumMine;
 
   beforeEach(() => {
-    [game, player] = testGame(1, {moonExpansion: true});
+    [game, player] = testGame(1, {expansions: {moon: true}});
     moonData = MoonExpansion.moonData(game);
     card = new MareNubiumMine();
   });
@@ -36,7 +36,7 @@ describe('MareNubiumMine', () => {
   it('play', () => {
     player.titanium = 3;
     expect(player.production.steel).eq(0);
-    expect(player.getTerraformRating()).eq(14);
+    expect(player.terraformRating).eq(14);
     expect(moonData.miningRate).eq(0);
 
     card.play(player);
@@ -44,7 +44,7 @@ describe('MareNubiumMine', () => {
 
     expect(player.titanium).eq(2);
     expect(player.production.titanium).eq(1);
-    expect(player.getTerraformRating()).eq(15);
+    expect(player.terraformRating).eq(15);
     expect(moonData.miningRate).eq(1);
 
     const mareNubium = moonData.moon.getSpaceOrThrow(NamedMoonSpaces.MARE_NUBIUM);

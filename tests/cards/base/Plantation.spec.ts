@@ -1,11 +1,11 @@
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {expect} from 'chai';
-import {cast, runAllActions, setOxygenLevel, testRedsCosts} from '../../TestingUtils';
-import {InventorsGuild} from '../../../src/server/cards/base/InventorsGuild';
+import {runAllActions, setOxygenLevel, testRedsCosts} from '../../TestingUtils';
 import {Plantation} from '../../../src/server/cards/base/Plantation';
 import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('Plantation', () => {
   let card: Plantation;
@@ -17,14 +17,14 @@ describe('Plantation', () => {
     [game, player] = testGame(2);
   });
 
-  it('Can not play', () => {
+  it('canPlay', () => {
+    player.tagsForTest = {science: 1};
     expect(card.canPlay(player)).is.not.true;
+    player.tagsForTest = {science: 2};
+    expect(card.canPlay(player)).is.true;
   });
 
   it('Should play', () => {
-    player.playedCards.push(new InventorsGuild(), new InventorsGuild());
-    expect(card.canPlay(player)).is.true;
-
     cast(card.play(player), undefined);
     runAllActions(game);
     const action = cast(player.popWaitingFor(), SelectSpace);
@@ -40,7 +40,7 @@ describe('Plantation', () => {
 
   for (const run of redsRuns) {
     it('Works with reds ' + JSON.stringify(run), () => {
-      const [game, player/* , player2 */] = testGame(2, {turmoilExtension: true});
+      const [game, player/* , player2 */] = testGame(2, {expansions: {turmoil: true}});
 
       // Card requirement
       player.tagsForTest = {science: 2};

@@ -1,6 +1,6 @@
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
 import {expect} from 'chai';
-import {cast} from '../../TestingUtils';
+import {cast} from '@/common/utils/utils';
 import {Ants} from '../../../src/server/cards/base/Ants';
 import {MedicalLab} from '../../../src/server/cards/base/MedicalLab';
 import {Research} from '../../../src/server/cards/base/Research';
@@ -20,7 +20,7 @@ describe('ValleyTrust', () => {
 
   beforeEach(() => {
     card = new ValleyTrust();
-    [game, player] = testGame(1, {preludeExtension: true});
+    [game, player] = testGame(1, {expansions: {prelude: true}});
   });
 
   it('Does not get card discount for other tags', () => {
@@ -46,15 +46,15 @@ describe('ValleyTrust', () => {
     expect(selectCard.cards).to.have.members([loan, hugeAsteroid, metalRichAsteroid]);
 
     selectCard.cb([loan]);
-    expect(player.playedCards).includes(loan);
+    expect(player.playedCards.get(loan.name)).deep.eq(loan);
     expect(game.preludeDeck.discardPile).to.have.members([hugeAsteroid, metalRichAsteroid]);
   });
 
   it('Card works even without prelude expansion enabled', () => {
-    [/* game */, player] = testGame(1, {preludeExtension: false});
+    [/* game */, player] = testGame(1, {expansions: {prelude: false}});
     const selectCard = cast(card.initialAction(player), SelectCard<IPreludeCard>);
 
     expect(selectCard.cards).has.length(3);
-    expect(selectCard.cards.every((c) => isPreludeCard(c))).is.true;
+    expect(selectCard.cards.every(isPreludeCard)).is.true;
   });
 });

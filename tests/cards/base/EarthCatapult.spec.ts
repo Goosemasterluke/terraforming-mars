@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {testGame} from '../../TestGame';
 import {EarthCatapult} from '../../../src/server/cards/base/EarthCatapult';
-import {cast} from '../../TestingUtils';
+import {cast} from '@/common/utils/utils';
 
 describe('EarthCatapult', () => {
   it('Should play', () => {
@@ -11,7 +11,7 @@ describe('EarthCatapult', () => {
 
     cast(action, undefined);
     expect(card.getVictoryPoints(player)).to.eq(2);
-    expect(card.getCardDiscount()).to.eq(2);
+    expect(card.getCardDiscount(player, card)).to.eq(2);
   });
 });
 

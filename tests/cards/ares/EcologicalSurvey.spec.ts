@@ -9,13 +9,16 @@ import {SpaceBonus} from '../../../src/common/boards/SpaceBonus';
 import {ArcticAlgae} from '../../../src/server/cards/base/ArcticAlgae';
 import {SpaceType} from '../../../src/common/boards/SpaceType';
 import {Phase} from '../../../src/common/Phase';
-import {addGreenery, cast, forceGenerationEnd, maxOutOceans, runAllActions, setOxygenLevel, setTemperature} from '../../TestingUtils';
+import {addGreenery, forceGenerationEnd, maxOutOceans, runAllActions, setOxygenLevel, setRulingParty, setTemperature} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {OceanCity} from '../../../src/server/cards/ares/OceanCity';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {testGame} from '../../TestGame';
 import {MAX_OXYGEN_LEVEL, MAX_TEMPERATURE} from '../../../src/common/constants';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
+import {cast} from '../../../src/common/utils/utils';
+import {SelectResource} from '@/server/inputs/SelectResource';
+import {PartyName} from '@/common/turmoil/PartyName';
 
 describe('EcologicalSurvey', () => {
   let card: EcologicalSurvey;
@@ -25,7 +28,7 @@ describe('EcologicalSurvey', () => {
 
   beforeEach(() => {
     card = new EcologicalSurvey();
-    [game, player, redPlayer] = testGame(2, {aresExtension: true});
+    [game, player, redPlayer] = testGame(2, {expansions: {ares: true}});
     game.board = EmptyBoard.newInstance();
   });
 
@@ -64,7 +67,7 @@ describe('EcologicalSurvey', () => {
     const microbeCard = new Ants();
     const animalCard = new Pets();
 
-    player.playedCards = [card, microbeCard, animalCard];
+    player.playedCards.push(card, microbeCard, animalCard);
 
     // firstSpace tile might grant resources, so resetting all the resource values.
     player.megaCredits = 0;
@@ -110,8 +113,8 @@ describe('EcologicalSurvey', () => {
       SpaceBonus.PLANT,
       SpaceBonus.DRAW_CARD,
       SpaceBonus.HEAT,
-    ],
-    player.playedCards = [card];
+    ];
+    player.playedCards.push(card);
     game.addTile(player, space, {tileType: TileType.RESTRICTED_AREA});
 
     runAllActions(game);
@@ -174,10 +177,10 @@ describe('EcologicalSurvey', () => {
 
   it('When logging card card resources, log properly', () => {
     const microbeCard = new Ants();
-    player.playedCards = [card, microbeCard];
+    player.playedCards.push(card, microbeCard);
 
     const space = game.board.getAvailableSpacesOnLand(player)[0];
-    space.bonus = [SpaceBonus.MICROBE],
+    space.bonus = [SpaceBonus.MICROBE];
 
     game.addTile(player, space, {tileType: TileType.RESTRICTED_AREA});
     runAllActions(game);
@@ -192,7 +195,7 @@ describe('EcologicalSurvey', () => {
   });
 
   it('Works during final greenery placement', () => {
-    const [game, player/* , player2 */] = testGame(2, {aresExtension: true, aresHazards: false});
+    const [game, player/* , player2 */] = testGame(2, {expansions: {ares: true}, aresHazards: false});
 
     player.playedCards.push(card);
     // Set up end-game conditions
@@ -215,5 +218,39 @@ describe('EcologicalSurvey', () => {
     selectSpace.cb(space);
 
     expect(player.plants).eq(3);
+  });
+
+  for (const run of [
+    {resource: 'plants', expected: {plants: 2, titanium: 0}},
+    {resource: 'titanium', expected: {plants: 0, titanium: 1}},
+  ] as const) {
+    it('Works with a standard resource space bonus ' + JSON.stringify(run), () => {
+      const space = game.board.getAvailableSpacesOnLand(player)[0];
+      space.bonus = [SpaceBonus.STANDARD_RESOURCE];
+      player.playedCards.set(card);
+      game.addTile(player, space, {tileType: TileType.RESTRICTED_AREA});
+      runAllActions(game);
+      cast(player.popWaitingFor(), SelectResource).process({type: 'resource', resource: run.resource});
+      runAllActions(game);
+
+      expect(player.plants).eq(run.expected.plants);
+      expect(player.titanium).eq(run.expected.titanium);
+    });
+  }
+
+  it('Works with Greens policy', () => {
+    [game, player] = testGame(2, {expansions: {ares: true, turmoil: true}});
+    game.board = EmptyBoard.newInstance();
+    player.playedCards.push(card);
+    const [space1, space2] = game.board.getAvailableSpacesOnLand(player);
+
+    game.addTile(player, space1, {tileType: TileType.RESTRICTED_AREA});
+    runAllActions(game);
+    expect(player.plants).eq(0);
+
+    setRulingParty(game, PartyName.GREENS, 'gp02');
+    game.addTile(player, space2, {tileType: TileType.RESTRICTED_AREA});
+    runAllActions(game);
+    expect(player.plants).eq(2);
   });
 });

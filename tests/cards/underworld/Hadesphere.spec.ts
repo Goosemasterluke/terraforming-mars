@@ -1,10 +1,11 @@
 import {expect} from 'chai';
 import {Hadesphere} from '../../../src/server/cards/underworld/Hadesphere';
 import {testGame} from '../../TestGame';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
 import {assertIsExcavationAction, assertIsIdentificationAction} from '../../underworld/underworldAssertions';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('Hadesphere', () => {
   let card: Hadesphere;
@@ -13,7 +14,7 @@ describe('Hadesphere', () => {
 
   beforeEach(() => {
     card = new Hadesphere();
-    [game, player] = testGame(1, {underworldExpansion: true});
+    [game, player] = testGame(1, {expansions: {underworld: true}});
   });
 
   it('Should play', () => {
@@ -28,7 +29,7 @@ describe('Hadesphere', () => {
   });
 
   it('First action', () => {
-    player.deferInitialAction(card);
+    player.defer(card.initialAction(player));
     runAllActions(game);
 
     assertIsIdentificationAction(player, player.popWaitingFor());
@@ -41,7 +42,7 @@ describe('Hadesphere', () => {
   });
 
   it('action', () => {
-    player.corporations.push(card);
+    player.playedCards.push(card);
 
     cast(card.action(player), undefined);
     runAllActions(game);

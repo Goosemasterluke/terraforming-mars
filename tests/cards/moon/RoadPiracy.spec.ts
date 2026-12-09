@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {RoadPiracy} from '../../../src/server/cards/moon/RoadPiracy';
 import {testGame} from '../../TestGame';
@@ -7,6 +7,7 @@ import {IGame} from '../../../src/server/IGame';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
 import {AndOptions} from '../../../src/server/inputs/AndOptions';
 import {SelectAmount} from '../../../src/server/inputs/SelectAmount';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('RoadPiracy', () => {
   let game: IGame;
@@ -151,7 +152,7 @@ describe('RoadPiracy', () => {
   });
 
   it('Road piracy works with Pathfinders bonuses', () => {
-    [game, player, player2, player3] = testGame(3, {pathfindersExpansion: true});
+    [game, player, player2, player3] = testGame(3, {expansions: {pathfinders: true}});
 
     player2.steel = 0;
     player3.steel = 3;

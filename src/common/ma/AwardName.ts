@@ -31,7 +31,7 @@ export const awardNames = [
   'Lunar Magnate',
 
   // Amazonis Planitia
-  // NB: the fifth award for Amazonis Plantia is Promoter, also part of Arabia Terra.
+  // NB: the fifth award for Amazonis Planitia is Promoter, also part of Arabia Terra.
   'Curator',
   'A. Engineer',
   'Tourist',
@@ -52,21 +52,22 @@ export const awardNames = [
   // NB: the fifth award for Terra Cimmeria is Incorporator, a modular award.
 
   // Vastitas Borealis
+  // NB: the second award for Vastitas Borealis is Suburbian, a modular award.
   'Forecaster',
-  'Edgedancer',
   'Visionary',
   'Naturalist',
   'Voyager',
 
-  // Vastitas Borealis Novus
-  'Traveller',
+  // Vastitas Borealis Nova
+  'Traveller', // And modular
   'Landscaper',
   'Highlander',
   'Manufacturer',
+  'Blacksmith',
 
   // Underworld
   'Kingpin',
-  'EdgeLord',
+  'Excavator',
 
   // Ares Extreme
   'Rugged',
@@ -78,11 +79,13 @@ export const awardNames = [
   'Electrician',
   'Founder',
   'Incorporator',
+  'Innovator',
   'Investor',
   'Metropolist',
   'Mogul',
-  'Politician', // New Most party leaders and influence compbined
-  // 'Suburbian', // NEW Most tiles on areas along the edges of the map.
+  'Physicist',
+  'Politician',
+  'Suburbian',
   // 'Zoologist', // Most animal and microbe resources. Currently Zoologist2
 ] as const;
 
@@ -92,7 +95,8 @@ export const AWARD_RENAMES = new Map<string, AwardName>([
   // When renaming an award add the old name here (like the example below), and add a TODO (like the example below)
   // And remember to add a test in spec.ts.
 
-  // TODO(yournamehere): remove after 2021-04-05
+  // TODO(yournamehere): remove after YYYY-MM-DD
+  // ['EdgeLord', 'Excavator'],
 ]);
 
 export function maybeRenamedAward(name: string): AwardName {

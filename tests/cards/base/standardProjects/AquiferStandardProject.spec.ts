@@ -1,11 +1,12 @@
 import {expect} from 'chai';
-import {cast, churn, runAllActions, testRedsCosts} from '../../../TestingUtils';
+import {runAllActions, testRedsCosts} from '../../../TestingUtils';
 import {AquiferStandardProject} from '../../../../src/server/cards/base/standardProjects/AquiferStandardProject';
 import {maxOutOceans} from '../../../TestingUtils';
 import {TestPlayer} from '../../../TestPlayer';
 import {IGame} from '../../../../src/server/IGame';
 import {testGame} from '../../../TestGame';
 import {assertPlaceOcean} from '../../../assertions';
+import {Payment} from '../../../../src/common/inputs/Payment';
 
 describe('AquiferStandardProject', () => {
   let card: AquiferStandardProject;
@@ -29,9 +30,11 @@ describe('AquiferStandardProject', () => {
     player.setTerraformRating(20);
     expect(game.board.getOceanSpaces()).is.empty;
 
-    assertPlaceOcean(player, churn(card.action(player), player));
+    card.payAndExecute(player, Payment.of({megacredits: card.cost}));
+    runAllActions(game);
+    assertPlaceOcean(player, player.popWaitingFor());
 
-    expect(player.getTerraformRating()).eq(21);
+    expect(player.terraformRating).eq(21);
     expect(game.board.getOceanSpaces()).has.length(1);
   });
 
@@ -42,19 +45,19 @@ describe('AquiferStandardProject', () => {
     maxOutOceans(player);
 
     player.megaCredits = 18;
-    expect(player.getTerraformRating()).eq(23);
+    expect(player.terraformRating).eq(23);
     expect(card.canAct(player)).eq(true);
 
-    cast(card.action(player), undefined);
+    card.payAndExecute(player, Payment.of({megacredits: card.cost}));
     runAllActions(game);
 
     expect(game.board.getOceanSpaces()).has.length(9);
-    expect(player.getTerraformRating()).eq(23);
+    expect(player.terraformRating).eq(23);
     expect(player.megaCredits).eq(0);
   });
 
   it('Test reds', () => {
-    [game, player] = testGame(1, {turmoilExtension: true});
+    [game, player] = testGame(1, {expansions: {turmoil: true}});
     testRedsCosts(() => card.canAct(player), player, card.cost, 3);
     maxOutOceans(player);
     testRedsCosts(() => card.canAct(player), player, card.cost, 0);

@@ -15,7 +15,7 @@ describe('MarketingExperts', () => {
 
   beforeEach(() => {
     card = new MarketingExperts();
-    [game, player, otherPlayer] = testGame(2, {aresExtension: true});
+    [game, player, otherPlayer] = testGame(2, {expansions: {ares: true}});
     game.board = EmptyBoard.newInstance();
   });
 
@@ -29,7 +29,7 @@ describe('MarketingExperts', () => {
   // AresHandler.
   it('Bonus in the field', () => {
     // tile types in this test are irrelevant.
-    player.playedCards = [card];
+    player.playedCards.push(card);
 
     const firstSpace = game.board.getAvailableSpacesOnLand(player)[0];
     firstSpace.adjacency = {bonus: [SpaceBonus.DRAW_CARD]};

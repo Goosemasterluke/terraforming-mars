@@ -13,9 +13,7 @@ describe('WeGrowAsOne', () => {
 
   beforeEach(() => {
     [game, player] = testGame(1, {
-      moonExpansion: true,
-      coloniesExtension: true,
-      turmoilExtension: true,
+      expansions: {moon: true, colonies: true, turmoil: true},
     });
     card = new WeGrowAsOne();
   });
@@ -25,10 +23,10 @@ describe('WeGrowAsOne', () => {
     player.megaCredits = card.cost;
 
     game.turmoil!.rulingParty = new Unity();
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     game.turmoil!.rulingParty = new Greens();
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
   });
 
   it('play', () => {

@@ -12,8 +12,8 @@ describe('FloydContinuum', () => {
 
   beforeEach(() => {
     card = new FloydContinuum();
-    [game, player] = testGame(1, {venusNextExtension: true});
-    player.playedCards = [card];
+    [game, player] = testGame(1, {expansions: {venus: true}});
+    player.playedCards.push(card);
   });
 
   it('No global parameters at max', () => {

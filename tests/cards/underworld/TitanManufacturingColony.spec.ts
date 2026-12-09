@@ -1,9 +1,10 @@
 import {expect} from 'chai';
 import {TitanManufacturingColony} from '../../../src/server/cards/underworld/TitanManufacturingColony';
 import {testGame} from '../../TestGame';
-import {cast, fakeCard, runAllActions} from '../../TestingUtils';
+import {fakeCard, runAllActions} from '../../TestingUtils';
 import {Tag} from '../../../src/common/cards/Tag';
 import {assertIsExcavationAction} from '../../underworld/underworldAssertions';
+import {cast} from '@/common/utils/utils';
 
 describe('TitanManufacturingColony', () => {
   it('onCardPlayed', () => {
@@ -25,7 +26,7 @@ describe('TitanManufacturingColony', () => {
 
   it('canAct', () => {
     const card = new TitanManufacturingColony();
-    const [/* game */, player] = testGame(2, {underworldExpansion: true});
+    const [/* game */, player] = testGame(2, {expansions: {underworld: true}});
 
     expect(card.canAct(player)).is.false;
 
@@ -36,7 +37,7 @@ describe('TitanManufacturingColony', () => {
 
   it('action', () => {
     const card = new TitanManufacturingColony();
-    const [game, player] = testGame(2, {underworldExpansion: true});
+    const [game, player] = testGame(2, {expansions: {underworld: true}});
 
     card.resourceCount = 1;
 

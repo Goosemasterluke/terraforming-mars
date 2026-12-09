@@ -1,17 +1,18 @@
 <template>
-  <span>{{player === undefined ? "" : player.name}}</span>
+  <span class="log-player" :class="'player-bg-color-' + player.color">{{ player.name }}</span>
 </template>
 
 <script lang="ts">
 
-import Vue from 'vue';
+import {defineComponent} from 'vue';
 import {PublicPlayerModel} from '@/common/models/PlayerModel';
 
-export default Vue.extend({
+export default defineComponent({
   name: 'SelectPlayerRow',
   props: {
     player: {
-      type: Object as () => PublicPlayerModel | undefined,
+      type: Object as () => PublicPlayerModel,
+      required: true,
     },
   },
 });

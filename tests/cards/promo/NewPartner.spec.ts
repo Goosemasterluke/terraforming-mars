@@ -6,10 +6,11 @@ import {NewPartner} from '../../../src/server/cards/promo/NewPartner';
 import {SmeltingPlant} from '../../../src/server/cards/prelude/SmeltingPlant';
 import {IGame} from '../../../src/server/IGame';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
 import {IPreludeCard, isPreludeCard} from '../../../src/server/cards/prelude/IPreludeCard';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('NewPartner', () => {
   let card: NewPartner;
@@ -22,7 +23,7 @@ describe('NewPartner', () => {
 
   beforeEach(() => {
     card = new NewPartner();
-    [game, player] = testGame(2, {preludeExtension: true});
+    [game, player] = testGame(2, {expansions: {prelude: true}});
     smeltingPlant = new SmeltingPlant();
     donation = new Donation();
     hugeAsteroid = new HugeAsteroid();
@@ -38,7 +39,7 @@ describe('NewPartner', () => {
     selectCard.cb([selectCard.cards[0]]);
 
     expect(player.production.megacredits).to.eq(1);
-    expect(player.playedCards.every((card) => isPreludeCard(card))).is.true;
+    expect(player.playedCards.asArray().every((card) => isPreludeCard(card))).is.true;
   });
 
   it('Can play with no playable preludes drawn', () => {
@@ -52,5 +53,16 @@ describe('NewPartner', () => {
     selectCard.cb([selectCard.cards[0]]);
     runAllActions(game);
     expect(player.megaCredits).eq(15);
+  });
+
+  it('Discards the prelude that was not played', () => {
+    game.preludeDeck.drawPile.push(smeltingPlant, donation);
+
+    const selectCard = cast(card.play(player), SelectCard<IPreludeCard>);
+    selectCard.cb([donation]);
+    runAllActions(game);
+
+    expect(game.preludeDeck.discardPile).contains(smeltingPlant);
+    expect(game.preludeDeck.discardPile).does.not.contain(donation);
   });
 });

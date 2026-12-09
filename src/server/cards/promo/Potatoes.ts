@@ -21,7 +21,7 @@ export class Potatoes extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'X28',
         renderData: CardRenderer.builder((b) => {
-          b.minus().plants(2).nbsp.production((pb) => pb.megacredits(2));
+          b.plants(-2).nbsp.production((pb) => pb.megacredits(2));
         }),
         description: 'Lose 2 plants. Increase your M€ production 2 steps.',
       },
@@ -29,7 +29,7 @@ export class Potatoes extends Card implements IProjectCard {
   }
 
   public override bespokeCanPlay(player: IPlayer): boolean {
-    const viralEnhancers = player.getPlayedCard(CardName.VIRAL_ENHANCERS);
+    const viralEnhancers = player.tableau.get(CardName.VIRAL_ENHANCERS);
     const hasEnoughPlants = player.plants >= 2 || player.plants >= 1 && viralEnhancers !== undefined;
 
     return hasEnoughPlants;

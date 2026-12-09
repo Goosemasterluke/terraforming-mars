@@ -7,10 +7,10 @@ import {IProjectCard} from '../../../src/server/cards/IProjectCard';
 describe('PlanetaryAlliance', () => {
   it('Should play', () => {
     const card = new PlanetaryAlliance();
-    const [/* game*/, player] = testGame(1, {venusNextExtension: true});
+    const [/* game*/, player] = testGame(1, {expansions: {venus: true}});
     card.play(player);
 
-    expect(player.getTerraformRating()).to.eq(16);
+    expect(player.terraformRating).to.eq(16);
     expect(player.cardsInHand).has.lengthOf(2);
 
     const jovianCards = (c: IProjectCard) => c.tags.includes(Tag.JOVIAN);

@@ -29,9 +29,8 @@ describe('Researcher', () => {
     expect(milestone.canClaim(player)).is.true;
   });
 
-  it('Chimera Corp scenario', () => {
-    player.corporations.push(new Chimera());
-    player.playedCards = [];
+  it('Compatible with Chimera', () => {
+    player.playedCards.push(new Chimera());
     expect(milestone.getScore(player)).eq(1);
 
     player.playedCards.push(fakeCard({tags: [Tag.SCIENCE]}));

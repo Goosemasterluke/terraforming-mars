@@ -6,7 +6,7 @@ import {testGame} from '../../TestGame';
 describe('EventAnalysts', () => {
   it('Should play', () => {
     const card = new EventAnalysts();
-    const [game, player] = testGame(1, {turmoilExtension: true});
+    const [game, player] = testGame(1, {expansions: {turmoil: true}});
     expect(card.canPlay(player)).is.not.true;
 
     game.turmoil!.sendDelegateToParty(player, PartyName.SCIENTISTS, game);
@@ -15,6 +15,6 @@ describe('EventAnalysts', () => {
     expect(card.canPlay(player)).is.true;
 
     card.play(player);
-    expect(game.turmoil!.getPlayerInfluence(player)).to.eq(3);
+    expect(game.turmoil!.getInfluence(player)).to.eq(3);
   });
 });

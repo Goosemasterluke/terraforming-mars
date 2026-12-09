@@ -6,14 +6,14 @@ import {SelectCard} from '../inputs/SelectCard';
 
 export class PreludesExpansion {
   public static fizzle(player: IPlayer, card: IPreludeCard): void {
-    player.game.log('${0} fizzled. ${1} gains 15 M€.', (b) => b.card(card).player(player));
+    player.game.log('${0} fizzled. ${1} gains 15:r:mc:', (b) => b.card(card).player(player));
     player.stock.add(Resource.MEGACREDITS, 15);
     player.defer(() => {
       // This is deferred because it is possible for the parent card to
       // be moved from hand to play area. So, wait until this action finishes and
       // then follow up with cleanup.
       inplaceRemove(player.preludeCardsInHand, card);
-      inplaceRemove(player.playedCards, card);
+      player.playedCards.remove(card);
       player.game.preludeDeck.discard(card);
     });
   }
@@ -30,12 +30,12 @@ export class PreludesExpansion {
     // This preps the warning attribute in preludes.
     // All preludes can be presented. Unplayable ones just fizzle.
     for (const card of cards) {
-      card.warnings.clear();
+      card.clearWarnings();
       if (!card.canPlay(player)) {
-        card.warnings.add('preludeFizzle');
+        card.addWarning('preludeFizzle');
       }
       if (card.behavior?.addResources && player.game.inDoubleDown) {
-        card.warnings.add('ineffectiveDoubleDown');
+        card.addWarning('ineffectiveDoubleDown');
       }
     }
 
@@ -45,6 +45,9 @@ export class PreludesExpansion {
         if (card.canPlay?.(player) === false) {
           PreludesExpansion.fizzle(player, card);
         } else {
+          if (cardAction === 'double-down') {
+            player.game.doubleDownPrelude = card.name;
+          }
           player.playCard(card, undefined, cardAction);
         }
         if (remainders === 'discard') {

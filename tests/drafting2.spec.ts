@@ -9,8 +9,8 @@ import {SelectCard} from '../src/server/inputs/SelectCard';
 import {SerializedGame} from '../src/server/SerializedGame';
 import {testGame} from './TestGame';
 import {InMemoryDatabase} from './testing/InMemoryDatabase';
-import {cast, finishGeneration} from './TestingUtils';
-import {toName} from '../src/common/utils/utils';
+import {finishGeneration} from './TestingUtils';
+import {cast, toName} from '../src/common/utils/utils';
 import {restoreTestDatabase, setTestDatabase} from './testing/setup';
 
 // Tests for deserializing a game at the start of the drafting phase.
@@ -28,7 +28,7 @@ describe('drafting and serialization', () => {
 
   it('2 player - project draft', () => {
     const game = Game.deserialize(stored as unknown as SerializedGame);
-    const [p1, p2] = game.getPlayers();
+    const [p1, p2] = game.players;
     const p1w = cast(p1.getWaitingFor(), SelectCard);
     const p2w = cast(p2.getWaitingFor(), SelectCard);
     expect(game.phase).eq(Phase.DRAFTING);
@@ -74,7 +74,7 @@ describe('drafting and serialization', () => {
 
     expect(game2.phase).eq(Phase.DRAFTING);
     expect(game2.draftRound).eq(1);
-    const players2 = game2.getPlayers();
+    const players2 = game2.players;
 
     const selectCard = cast(players2[0].getWaitingFor(), SelectCard);
     selectCard.process({type: 'card', cards: [selectCard.cards[0].name]});
@@ -680,15 +680,10 @@ const stored = {
   'gameLog': [],
   'gameOptions': {
     'altVenusBoard': false,
-    'aresExtension': false,
     'aresHazards': true,
     'boardName': 'tharsis',
     'bannedCards': [],
     'includedCards': [],
-    'ceoExtension': false,
-    'coloniesExtension': false,
-    'communityCardsOption': false,
-    'corporateEra': true,
     'customCeos': [],
     'customColoniesList': [],
     'customCorporationsList': [],
@@ -696,6 +691,23 @@ const stored = {
     'draftVariant': true,
     'escapeVelocityMode': false,
     'escapeVelocityBonusSeconds': 2,
+    'expansions': {
+      'corpera': true,
+      'promo': false,
+      'venus': false,
+      'colonies': false,
+      'prelude': false,
+      'prelude2': false,
+      'turmoil': false,
+      'community': false,
+      'ares': false,
+      'moon': false,
+      'pathfinders': false,
+      'ceo': false,
+      'starwars': false,
+      'underworld': false,
+      'deltaProject': false,
+    },
     'fastModeOption': false,
     'includeFanMA': false,
     'initialDraftVariant': false,
@@ -704,9 +716,6 @@ const stored = {
     'pathfindersExpansion': false,
     'politicalAgendasExtension': 'Standard',
     'preludeDraftVariant': false,
-    'preludeExtension': false,
-    'prelude2Expansion': false,
-    'promoCardsOption': false,
     'randomMA': 'No randomization',
     'requiresMoonTrackCompletion': false,
     'removeNegativeGlobalEventsOption': false,
@@ -719,11 +728,7 @@ const stored = {
     'startingCeos': 3,
     'startingCorporations': 2,
     'startingPreludes': 4,
-    'starWarsExpansion': false,
-    'turmoilExtension': false,
-    'underworldExpansion': false,
     'undoOption': false,
-    'venusNextExtension': false,
     'twoCorpsVariant': false,
   },
   'generation': 2,
@@ -777,7 +782,6 @@ const stored = {
       'canUseHeatAsMegaCredits': true,
       'canUsePlantsAsMegaCredits': false,
       'canUseTitaniumAsMegacredits': false,
-      'canUseCorruptionAsMegacredits': false,
       'actionsTakenThisRound': 0,
       'actionsThisGeneration': [],
       'pendingInitialActions': [],
@@ -871,7 +875,6 @@ const stored = {
       'canUseHeatAsMegaCredits': false,
       'canUsePlantsAsMegaCredits': false,
       'canUseTitaniumAsMegacredits': false,
-      'canUseCorruptionAsMegacredits': false,
       'actionsTakenThisRound': 0,
       'actionsThisGeneration': [],
       'pendingInitialActions': [],

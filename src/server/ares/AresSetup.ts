@@ -13,7 +13,7 @@ export class AresSetup {
       hazardData: {
         erosionOceanCount: {threshold: 3, available: true}, // oceans: add erosion tiles
         removeDustStormsOceanCount: {threshold: 6, available: true}, // oceans: remove dust storms
-        severeErosionTemperature: {threshold: -4, available: true}, // temperatore: severe erosion
+        severeErosionTemperature: {threshold: -4, available: true}, // temperature: severe erosion
         severeDustStormOxygen: {threshold: 5, available: true}, // oxygen: severe dust storms
       },
       milestoneResults: players.map((p) => {
@@ -22,7 +22,8 @@ export class AresSetup {
     };
   }
 
-  public static setupHazards(game: IGame, playerCount: number) {
+  public static setupHazards(game: IGame) {
+    const playerCount = game.players.length;
     // The number of dust storms depends on the player count.
     // I made up that the solo player has 3 dust storms. The rules
     // don't take solo into account, nor if you played with more than

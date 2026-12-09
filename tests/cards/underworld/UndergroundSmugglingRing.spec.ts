@@ -1,26 +1,26 @@
 import {expect} from 'chai';
 import {UndergroundSmugglingRing} from '../../../src/server/cards/underworld/UndergroundSmugglingRing';
 import {testGame} from '../../TestGame';
-import {cast, runAllActions} from '../../TestingUtils';
-import {UnderworldExpansion} from '../../../src/server/underworld/UnderworldExpansion';
+import {runAllActions} from '../../TestingUtils';
 import {SelectResource} from '../../../src/server/inputs/SelectResource';
 import {Units} from '../../../src/common/Units';
+import {cast} from '@/common/utils/utils';
 
 describe('UndergroundSmugglingRing', () => {
   it('canPlay', () => {
     const card = new UndergroundSmugglingRing();
-    const [/* game */, player] = testGame(1, {underworldExpansion: true});
+    const [/* game */, player] = testGame(1, {expansions: {underworld: true}});
 
     expect(card.canPlay(player)).is.false;
 
-    UnderworldExpansion.excavatableSpaces(player)[0].excavator = player;
+    player.underworldData.tokens.push({token: 'nothing', shelter: false, active: false});
 
     expect(card.canPlay(player)).is.true;
   });
 
   it('Should play', () => {
     const card = new UndergroundSmugglingRing();
-    const [game, player] = testGame(1, {underworldExpansion: true});
+    const [game, player] = testGame(1, {expansions: {underworld: true}});
 
     player.underworldData.corruption = 0;
 

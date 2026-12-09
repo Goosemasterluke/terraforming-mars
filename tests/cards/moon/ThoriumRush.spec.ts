@@ -17,7 +17,7 @@ describe('ThoriumRush', () => {
   let moonData: MoonData;
 
   beforeEach(() => {
-    [game, player] = testGame(1, {moonExpansion: true});
+    [game, player] = testGame(1, {expansions: {moon: true}});
     card = new ThoriumRush();
     moonData = MoonExpansion.moonData(game);
   });
@@ -26,29 +26,29 @@ describe('ThoriumRush', () => {
     player.cardsInHand = [card];
     player.megaCredits = card.cost;
 
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
   });
 
   it('play', () => {
     moonData.habitatRate = 0;
     moonData.logisticRate = 0;
     moonData.miningRate = 0;
-    expect(player.getTerraformRating()).eq(14);
+    expect(player.terraformRating).eq(14);
 
     card.play(player);
 
-    game.deferredActions.pop()?.execute()?.cb(moonData.moon.getSpaceOrThrow('m02')),
-    game.deferredActions.pop()?.execute()?.cb(moonData.moon.getSpaceOrThrow('m03')),
-    game.deferredActions.pop()?.execute()?.cb(moonData.moon.getSpaceOrThrow('m04')),
+    game.deferredActions.pop()?.execute()?.cb(moonData.moon.getSpaceOrThrow('m02'));
+    game.deferredActions.pop()?.execute()?.cb(moonData.moon.getSpaceOrThrow('m03'));
+    game.deferredActions.pop()?.execute()?.cb(moonData.moon.getSpaceOrThrow('m04'));
 
     expect(moonData.habitatRate).eq(1);
-    expect(moonData.habitatRate).eq(1);
-    expect(moonData.habitatRate).eq(1);
-    expect(player.getTerraformRating()).eq(17);
+    expect(moonData.miningRate).eq(1);
+    expect(moonData.logisticRate).eq(1);
+    expect(player.terraformRating).eq(17);
   });
 
   it('canPlay when Reds are in power', () => {
-    const [game, player] = testGame(1, {moonExpansion: true, turmoilExtension: true});
+    const [game, player] = testGame(1, {expansions: {moon: true, turmoil: true}});
     const turmoil = game.turmoil!;
     const moonData = MoonExpansion.moonData(game);
     game.phase = Phase.ACTION;
@@ -67,21 +67,24 @@ describe('ThoriumRush', () => {
     player.megaCredits = card.cost + 8;
     expect(player.canPlay(card)).is.false;
     player.megaCredits = card.cost + 9;
-    expect(player.canPlay(card)).deep.eq({redsCost: 9});
+    expect(player.canPlay(card)).is.true;
+    expect(card.additionalProjectCosts).deep.eq({redsCost: 9});
 
     moonData.miningRate = 8;
 
     player.megaCredits = card.cost + 5;
     expect(player.canPlay(card)).is.false;
     player.megaCredits = card.cost + 6;
-    expect(player.canPlay(card)).deep.eq({redsCost: 6});
+    expect(player.canPlay(card)).is.true;
+    expect(card.additionalProjectCosts).deep.eq({redsCost: 6});
 
     moonData.habitatRate = 8;
 
     player.megaCredits = card.cost + 2;
     expect(player.canPlay(card)).is.false;
     player.megaCredits = card.cost + 3;
-    expect(player.canPlay(card)).deep.eq({redsCost: 3});
+    expect(player.canPlay(card)).is.true;
+    expect(card.additionalProjectCosts).deep.eq({redsCost: 3});
 
     moonData.logisticRate = 8;
 

@@ -4,8 +4,9 @@ import {IGame} from '../../../src/server/IGame';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {TestPlayer} from '../../TestPlayer';
-import {cast, maxOutOceans, setTemperature, testRedsCosts} from '../../TestingUtils';
+import {maxOutOceans, runAllActions, setTemperature, testRedsCosts} from '../../TestingUtils';
 import {testGame} from '../../TestGame';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('GiantIceAsteroid', () => {
   let card: GiantIceAsteroid;
@@ -23,14 +24,18 @@ describe('GiantIceAsteroid', () => {
     player2.plants = 4;
     player3.plants = 6;
     card.play(player);
-    expect(game.deferredActions).has.lengthOf(3);
+    runAllActions(game);
 
-    const firstOcean = cast(game.deferredActions.pop()!.execute(), SelectSpace);
+    const firstOcean = cast(player.popWaitingFor(), SelectSpace);
     firstOcean.cb(firstOcean.spaces[0]);
-    const secondOcean = cast(game.deferredActions.pop()!.execute(), SelectSpace);
+
+    runAllActions(game);
+
+    const secondOcean = cast(player.popWaitingFor(), SelectSpace);
     secondOcean.cb(secondOcean.spaces[1]);
 
-    const orOptions = cast(game.deferredActions.pop()!.execute(), OrOptions);
+    runAllActions(game);
+    const orOptions = cast(player.popWaitingFor(), OrOptions);
     expect(orOptions.options).has.lengthOf(3);
 
     orOptions.options[0].cb();
@@ -40,7 +45,7 @@ describe('GiantIceAsteroid', () => {
     expect(player3.plants).to.eq(0);
 
     expect(game.getTemperature()).to.eq(-26);
-    expect(player.getTerraformRating()).to.eq(24);
+    expect(player.terraformRating).to.eq(24);
   });
 
   const redsRuns = [
@@ -59,7 +64,7 @@ describe('GiantIceAsteroid', () => {
 
   for (const run of redsRuns) {
     it('Works with reds ' + JSON.stringify(run), () => {
-      const [game, player, player2] = testGame(2, {turmoilExtension: true});
+      const [game, player, player2] = testGame(2, {expansions: {turmoil: true}});
       maxOutOceans(player2, run.oceans);
       setTemperature(game, run.temperature);
       testRedsCosts(() => player.canPlay(card), player, card.cost, run.expected);

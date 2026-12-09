@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-syntax
 export enum ColonyBenefit {
     ADD_RESOURCES_TO_CARD,
     ADD_RESOURCES_TO_VENUS_CARD,
@@ -25,4 +26,7 @@ export enum ColonyBenefit {
     PLACE_HAZARD_TILE,
     ERODE_SPACES_ADJACENT_TO_HAZARDS,
     GAIN_MC_PER_HAZARD_TILE,
+    DRAW_EARTH_CARD,
+    WGT_RAISE_GLOBAL_PARAMETER,
+    GAIN_MC_FOR_EARTH_TAGS,
 }

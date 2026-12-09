@@ -1,10 +1,11 @@
 import {expect} from 'chai';
 import {AirScrappingStandardProject} from '../../../src/server/cards/venusNext/AirScrappingStandardProject';
-import {cast, runAllActions, setVenusScaleLevel, testRedsCosts} from '../../TestingUtils';
+import {runAllActions, setVenusScaleLevel, testRedsCosts} from '../../TestingUtils';
 import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
 import {MAX_VENUS_SCALE} from '../../../src/common/constants';
 import {testGame} from '../../TestGame';
+import {Payment} from '../../../src/common/inputs/Payment';
 
 describe('AirScrappingStandardProject', () => {
   let card: AirScrappingStandardProject;
@@ -13,7 +14,7 @@ describe('AirScrappingStandardProject', () => {
 
   beforeEach(() => {
     card = new AirScrappingStandardProject();
-    [game, player/* , player2 */] = testGame(2, {venusNextExtension: true, altVenusBoard: false, turmoilExtension: true});
+    [game, player/* , player2 */] = testGame(2, {expansions: {venus: true, turmoil: true}, altVenusBoard: false});
   });
 
   it('Can act', () => {
@@ -28,11 +29,11 @@ describe('AirScrappingStandardProject', () => {
     player.setTerraformRating(20);
     expect(game.getVenusScaleLevel()).eq(0);
 
-    card.action(player);
+    card.payAndExecute(player, Payment.of({megacredits: card.cost}));
     runAllActions(game);
 
     expect(player.megaCredits).eq(0);
-    expect(player.getTerraformRating()).eq(21);
+    expect(player.terraformRating).eq(21);
     expect(game.getVenusScaleLevel()).eq(2);
   });
 
@@ -42,14 +43,14 @@ describe('AirScrappingStandardProject', () => {
 
     setVenusScaleLevel(game, MAX_VENUS_SCALE);
 
-    expect(player.getTerraformRating()).eq(20);
+    expect(player.terraformRating).eq(20);
     expect(card.canAct(player)).eq(true);
 
-    cast(card.action(player), undefined);
+    card.payAndExecute(player, Payment.of({megacredits: card.cost}));
     runAllActions(game);
 
     expect(game.getVenusScaleLevel()).eq(MAX_VENUS_SCALE);
-    expect(player.getTerraformRating()).eq(20);
+    expect(player.terraformRating).eq(20);
     expect(player.megaCredits).eq(0);
   });
 

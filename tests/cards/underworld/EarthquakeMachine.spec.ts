@@ -1,10 +1,11 @@
 import {expect} from 'chai';
 import {EarthquakeMachine} from '../../../src/server/cards/underworld/EarthquakeMachine';
 import {testGame} from '../../TestGame';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {IGame} from '../../../src/server/IGame';
 import {SelectPlayer} from '../../../src/server/inputs/SelectPlayer';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('EarthquakeMachine', () => {
   let game: IGame;
@@ -15,7 +16,7 @@ describe('EarthquakeMachine', () => {
 
   beforeEach(() => {
     card = new EarthquakeMachine();
-    [game, player, player2, player3] = testGame(3, {underworldExpansion: true});
+    [game, player, player2, player3] = testGame(3, {expansions: {underworld: true}});
   });
 
   const canPlayRuns = [

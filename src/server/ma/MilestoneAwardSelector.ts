@@ -8,8 +8,10 @@ import {UnseededRandom} from '../../common/utils/Random';
 import {MilestoneName, milestoneNames} from '../../common/ma/MilestoneName';
 import {AwardName, awardNames} from '../../common/ma/AwardName';
 import {synergies} from './MilestoneAwardSynergies';
-import {MAManifest, isCompatible} from './MAManifest';
+import {isCompatible, MAManifest} from './MAManifest';
 import {intersection} from '../../common/utils/utils';
+import {CustomMA, validateCustomMA} from '../../common/ma/CustomMA';
+import {Expansions, MODULE_NAMES} from '../../common/cards/GameModule';
 
 type DrawnMilestonesAndAwards = {
   milestones: Array<MilestoneName>,
@@ -63,7 +65,7 @@ export function chooseMilestonesAndAwards(gameOptions: GameOptions): DrawnMilest
     drawnMilestonesAndAwards.awards.push(...awards);
   }
 
-  const requiredQty = gameOptions.venusNextExtension ? 6 : 5;
+  const requiredQty = gameOptions.expansions.venus ? 6 : 5;
 
   switch (gameOptions.randomMA) {
   case RandomMAOptionType.NONE:
@@ -72,25 +74,26 @@ export function chooseMilestonesAndAwards(gameOptions: GameOptions): DrawnMilest
     case BoardName.THARSIS:
     case BoardName.HELLAS:
     case BoardName.ELYSIUM:
+    case BoardName.UTOPIA_PLANITIA:
     case BoardName.ARABIA_TERRA:
     case BoardName.AMAZONIS:
     case BoardName.TERRA_CIMMERIA:
+    case BoardName.TERRA_CIMMERIA_NOVA:
     case BoardName.VASTITAS_BOREALIS:
-    case BoardName.VASTITAS_BOREALIS_NOVUS:
+    case BoardName.VASTITAS_BOREALIS_NOVA:
+    case BoardName.AMAZONIS_PLANITIA:
       push(milestoneManifest.boards[boardName], awardManifest.boards[gameOptions.boardName]);
       break;
-    case BoardName.UTOPIA_PLANITIA:
-      return getRandomMilestonesAndAwards(gameOptions, requiredQty, LIMITED_SYNERGY);
-    case BoardName.TERRA_CIMMERIA_NOVUS:
+    default:
       return getRandomMilestonesAndAwards(gameOptions, requiredQty, LIMITED_SYNERGY);
     }
-    if (gameOptions.venusNextExtension) {
+    if (gameOptions.expansions.venus) {
       push(milestoneManifest.expansions['venus'], awardManifest.expansions['venus']);
     }
-    if (gameOptions.aresExtension) {
+    if (gameOptions.expansions.ares) {
       push(milestoneManifest.expansions['ares'], awardManifest.expansions['ares']);
     }
-    if (gameOptions.moonExpansion) {
+    if (gameOptions.expansions.moon) {
       // One MA will reward moon tags, the other will reward moon tiles.
       if (Math.random() > 0.5) {
         push(['One Giant Step'], ['Lunar Magnate']);
@@ -106,12 +109,55 @@ export function chooseMilestonesAndAwards(gameOptions: GameOptions): DrawnMilest
   case RandomMAOptionType.UNLIMITED:
     drawnMilestonesAndAwards = getRandomMilestonesAndAwards(gameOptions, requiredQty, UNLIMITED_SYNERGY);
     break;
+  case RandomMAOptionType.MANUAL:
+    if (gameOptions.customMA === undefined) {
+      throw new Error('Manual milestones and awards require customMA');
+    }
+    validateCustomMA(gameOptions.customMA, gameOptions.randomMA);
+    validateCustomMAExpansions(gameOptions.customMA, gameOptions.expansions);
+    drawnMilestonesAndAwards = {
+      milestones: [...gameOptions.customMA.milestones],
+      awards: [...gameOptions.customMA.awards],
+    };
+    break;
   default:
     throw new Error('Unknown milestone/award type: ' + gameOptions.randomMA);
   }
 
   return drawnMilestonesAndAwards;
 }
+
+/**
+ * Throws an Error when a hand-picked milestone or award needs an expansion that isn't in the game.
+ *
+ * Without it, the game can't be shown, such as the Politician award without Turmoil. `validateCustomMA` does the
+ * other checks.
+ */
+export function validateCustomMAExpansions(customMA: CustomMA | undefined, expansions: Readonly<Expansions>): void {
+  if (customMA === undefined) {
+    return;
+  }
+  for (const name of customMA.milestones) {
+    maybeThrowMissingExpansion(name, milestoneManifest, expansions);
+  }
+  for (const name of customMA.awards) {
+    maybeThrowMissingExpansion(name, awardManifest, expansions);
+  }
+}
+
+function maybeThrowMissingExpansion<T extends string>(name: T, manifest: MAManifest<T, unknown>, expansions: Readonly<Expansions>): void {
+  const expansion = manifest.all[name].compatibility;
+  if (expansion !== undefined && expansions[expansion] !== true) {
+    throw new Error(`${name} needs the ${MODULE_NAMES[expansion]} expansion`);
+  }
+}
+
+/** Boards with no volcanic spaces. Exported for tests. */
+export const BOARDS_WITHOUT_VOLCANIC_SPACES: ReadonlyArray<BoardName> = [
+  BoardName.HELLAS,
+  BoardName.UTOPIA_PLANITIA,
+  BoardName.HOLLANDIA,
+];
 
 /**
  * Return the list of possible milestones and awards for a given game. Only meant to work with random selection.
@@ -121,13 +167,22 @@ export function chooseMilestonesAndAwards(gameOptions: GameOptions): DrawnMilest
  * exported for tests
  */
 export function getCandidates(gameOptions: GameOptions): [Array<MilestoneName>, Array<AwardName>] {
-  function include<T extends string>(name: T, manifest: MAManifest<T, any>): boolean {
-    // When using modular, don't include non-modular MAs.
-    if (gameOptions.modularMA) {
-      throw new Error('Not supporting modular awards yet.');
+  function include<T extends string>(name: T, manifest: MAManifest<T, unknown>): boolean {
+    // Never include deprecated MAs in random candidates.  They generally have "more official" versions that will be
+    // considered for inclusion.
+    if (manifest.all[name].deprecated) {
+      return false;
     }
 
-    if (!gameOptions.modularMA) {
+    const random = manifest.all[name].random;
+    if (gameOptions.modularMA) {
+      if (random === undefined) {
+        return false;
+      }
+      if (name === 'Geologist' && BOARDS_WITHOUT_VOLCANIC_SPACES.includes(gameOptions.boardName)) {
+        return false;
+      }
+    } else {
       // The game boards this MA appears in, if any.
       const boards = Object.values(BoardName).filter((boardName) => manifest.boards[boardName].includes(name));
 
@@ -139,9 +194,8 @@ export function getCandidates(gameOptions: GameOptions): [Array<MilestoneName>, 
       if (boards.length > 0 && gameOptions.includeFanMA === false) {
         return false;
       }
-
-      // Disable the new modular awards until they're weighted.
-      if (manifest.modular.includes(name)) {
+      // Modular MAs are not part of our own built random MAs.
+      if (random === 'modular') {
         return false;
       }
     }
@@ -171,7 +225,8 @@ function getRandomMilestonesAndAwards(gameOptions: GameOptions,
   // 5 is a fine number of attempts. A sample of 100,000 runs showed that this algorithm
   // didn't get past 3.
   // https://github.com/terraforming-mars/terraforming-mars/pull/1637#issuecomment-711411034
-  const maxAttempts = 5;
+  // 2025-11-30: raised to 6.
+  const maxAttempts = 6;
   if (attempt > maxAttempts) {
     throw new Error('No limited synergy milestones and awards set was generated after ' + maxAttempts + ' attempts. Please try again.');
   }
@@ -231,7 +286,9 @@ export function verifySynergyRules(
       const synergy = synergies.get(mas[i], mas[j]);
       max = Math.max(synergy, max);
       totalSynergy += synergy;
-      if (synergy >= constraints.highThreshold) numberOfHigh++;
+      if (synergy >= constraints.highThreshold) {
+        numberOfHigh++;
+      }
     }
   }
   return max <= constraints.maxSynergyAllowed &&

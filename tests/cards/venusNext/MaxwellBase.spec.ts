@@ -6,10 +6,12 @@ import {StratosphericBirds} from '../../../src/server/cards/venusNext/Stratosphe
 import {IGame} from '../../../src/server/IGame';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
 import {Resource} from '../../../src/common/Resource';
-import {cast, churn, runAllActions, setVenusScaleLevel} from '../../TestingUtils';
+import {churn, runAllActions, setVenusScaleLevel} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
 import {FloaterUrbanism} from '../../../src/server/cards/pathfinders/FloaterUrbanism';
+import {AppliedScience} from '../../../src/server/cards/prelude2/AppliedScience';
+import {cast} from '@/common/utils/utils';
 
 describe('MaxwellBase', () => {
   let card: MaxwellBase;
@@ -18,7 +20,7 @@ describe('MaxwellBase', () => {
 
   beforeEach(() => {
     card = new MaxwellBase();
-    [game, player] = testGame(2, {venusNextExtension: true});
+    [game, player] = testGame(2, {expansions: {venus: true}});
   });
 
   it('Can not play without energy production', () => {
@@ -76,5 +78,14 @@ describe('MaxwellBase', () => {
     player.playedCards.push(fake);
 
     expect(card.canAct(player)).is.true;
+  });
+
+  it('Works with Applied Science #7530', () => {
+    const appliedScience = new AppliedScience();
+    player.playedCards.push(appliedScience);
+    card.action(player);
+    runAllActions(game);
+
+    expect(appliedScience.resourceCount).eq(1);
   });
 });

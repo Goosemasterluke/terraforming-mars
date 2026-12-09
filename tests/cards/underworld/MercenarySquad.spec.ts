@@ -6,9 +6,10 @@ import {Tardigrades} from '../../../src/server/cards/base/Tardigrades';
 import {IGame} from '../../../src/server/IGame';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
 import {TestPlayer} from '../../TestPlayer';
-import {runAllActions, cast, churn} from '../../TestingUtils';
+import {runAllActions, churn} from '../../TestingUtils';
 import {testGame} from '../../TestGame';
 import {range} from '../../../src/common/utils/utils';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('MercenarySquad', () => {
   let card: MercenarySquad;
@@ -18,7 +19,7 @@ describe('MercenarySquad', () => {
 
   beforeEach(() => {
     card = new MercenarySquad();
-    [game, player, player2] = testGame(2, {underworldExpansion: true});
+    [game, player, player2] = testGame(2, {expansions: {underworld: true}});
   });
 
   const canPlayRuns = [

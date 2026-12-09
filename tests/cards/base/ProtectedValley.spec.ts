@@ -2,8 +2,9 @@ import {expect} from 'chai';
 import {ProtectedValley} from '../../../src/server/cards/base/ProtectedValley';
 import {testGame} from '../../TestGame';
 import {TileType} from '../../../src/common/TileType';
-import {cast, runAllActions, setOxygenLevel, testRedsCosts} from '../../TestingUtils';
+import {runAllActions, setOxygenLevel, testRedsCosts} from '../../TestingUtils';
 import {assertPlaceTile} from '../../assertions';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('ProtectedValley', () => {
   it('Should play', () => {
@@ -27,7 +28,7 @@ describe('ProtectedValley', () => {
   for (const run of redsRuns) {
     it('Works with reds ' + JSON.stringify(run), () => {
       const card = new ProtectedValley();
-      const [game, player/* , player2 */] = testGame(2, {turmoilExtension: true});
+      const [game, player/* , player2 */] = testGame(2, {expansions: {turmoil: true}});
 
       setOxygenLevel(game, run.oxygen);
       testRedsCosts(() => player.canPlay(card), player, card.cost, run.expected);

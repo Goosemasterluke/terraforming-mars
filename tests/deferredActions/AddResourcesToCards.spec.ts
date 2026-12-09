@@ -6,7 +6,8 @@ import {AddResourcesToCards} from '../../src/server/deferredActions/AddResources
 import {TestPlayer} from '../TestPlayer';
 import {CardResource} from '../../src/common/CardResource';
 import {AndOptions} from '../../src/server/inputs/AndOptions';
-import {cast, testGame} from '../TestingUtils';
+import {testGame} from '../TestingUtils';
+import {cast} from '../../src/common/utils/utils';
 
 describe('AddResourcesToCards', () => {
   let player: TestPlayer;
@@ -27,20 +28,20 @@ describe('AddResourcesToCards', () => {
   });
 
   it('0 resources no action', () => {
-    player.playedCards = [ghgProducingBacteria];
+    player.playedCards.push(ghgProducingBacteria);
     const action = new AddResourcesToCards(player, CardResource.MICROBE, 0);
     expect(action.execute()).is.undefined;
   });
 
   it('one card autofill', () => {
-    player.playedCards = [ghgProducingBacteria];
+    player.playedCards.push(ghgProducingBacteria);
     const options = new AddResourcesToCards(player, CardResource.MICROBE, 5).execute();
     expect(options).is.undefined;
     expect(ghgProducingBacteria.resourceCount).eq(5);
   });
 
   it('many microbe cards', () => {
-    player.playedCards = [ghgProducingBacteria, tardigrades, ants];
+    player.playedCards.push(ghgProducingBacteria, tardigrades, ants);
 
     const options = cast(new AddResourcesToCards(player, CardResource.MICROBE, 9).execute(), AndOptions);
 
@@ -56,7 +57,7 @@ describe('AddResourcesToCards', () => {
   });
 
   it('many microbe cards, wrong input', () => {
-    player.playedCards = [ghgProducingBacteria, tardigrades, ants];
+    player.playedCards.push(ghgProducingBacteria, tardigrades, ants);
 
     const options = cast(new AddResourcesToCards(player, CardResource.MICROBE, 9).execute(), AndOptions);
 

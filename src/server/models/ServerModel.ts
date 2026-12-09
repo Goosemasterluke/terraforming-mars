@@ -18,27 +18,24 @@ import {ClaimedMilestoneModel, MilestoneScore} from '../../common/models/Claimed
 import {FundedAwardModel, AwardScore} from '../../common/models/FundedAwardModel';
 import {getTurmoilModel} from '../models/TurmoilModel';
 import {SpectatorModel} from '../../common/models/SpectatorModel';
-import {GameModel} from '../../common/models/GameModel';
-import {Turmoil} from '../turmoil/Turmoil';
+import {GameModel, OtherDeckSizesModel} from '../../common/models/GameModel';
 import {createPathfindersModel} from './PathfindersModel';
-import {MoonExpansion} from '../moon/MoonExpansion';
 import {MoonModel} from '../../common/models/MoonModel';
 import {CardName} from '../../common/cards/CardName';
 import {AwardScorer} from '../awards/AwardScorer';
 import {SpaceId} from '../../common/Types';
 import {cardsToModel, coloniesToModel} from './ModelUtils';
-import {runId} from '../utils/server-ids';
-import {UnderworldExpansion} from '../underworld/UnderworldExpansion';
 import {toName} from '../../common/utils/utils';
 import {MAX_AWARDS, MAX_MILESTONES} from '../../common/constants';
 
 export class Server {
   public static getSimpleGameModel(game: IGame): SimpleGameModel {
     return {
-      activePlayer: game.getPlayerById(game.activePlayer).color,
+      activePlayer: game.activePlayer.color,
       id: game.id,
+      name: game.name,
       phase: game.phase,
-      players: game.getPlayersInGenerationOrder().map((player) => ({
+      players: game.playersInGenerationOrder.map((player) => ({
         color: player.color,
         id: player.id,
         name: player.name,
@@ -50,14 +47,29 @@ export class Server {
     };
   }
 
-  public static getGameModel(game: IGame): GameModel {
-    const turmoil = getTurmoilModel(game);
+  private static getOtherDeckSizes(game: IGame): OtherDeckSizesModel {
+    const options = game.gameOptions;
+    const sizes = (deck: {drawPile: ReadonlyArray<unknown>, discardPile: ReadonlyArray<unknown>}) => ({
+      drawPile: deck.drawPile.length,
+      discardPile: deck.discardPile.length,
+    });
+    const dealer = game.turmoil?.globalEventDealer;
+    return {
+      corporations: sizes(game.corporationDeck),
+      preludes: options.expansions.prelude ? sizes(game.preludeDeck) : undefined,
+      ceos: options.expansions.ceo ? sizes(game.ceoDeck) : undefined,
+      globalEvents: dealer === undefined ? undefined : sizes(dealer.deck),
+    };
+  }
 
+  public static getGameModel(game: IGame): GameModel {
     return {
       aresData: game.aresData,
       awards: this.getAwards(game),
       colonies: coloniesToModel(game, game.colonies, false, true),
       deckSize: game.projectDeck.drawPile.length,
+      discardPileSize: game.projectDeck.discardPile.length,
+      otherDeckSizes: this.getOtherDeckSizes(game),
       discardedColonies: game.discardedColonies.map(toName),
       expectedPurgeTimeMs: game.expectedPurgeTimeMs(),
       gameAge: game.gameAge,
@@ -69,6 +81,7 @@ export class Server {
       lastSoloGeneration: game.lastSoloGeneration(),
       milestones: this.getMilestones(game),
       moon: this.getMoonModel(game),
+      name: game.name,
       oceans: game.board.getOceanSpaces().length,
       oxygenLevel: game.getOxygenLevel(),
       passedPlayers: game.getPassedPlayers(),
@@ -79,7 +92,7 @@ export class Server {
       step: game.lastSaveId,
       temperature: game.getTemperature(),
       tags: game.tags,
-      turmoil: turmoil,
+      turmoil: getTurmoilModel(game),
       undoCount: game.undoCount,
       venusScaleLevel: game.getVenusScaleLevel(),
     };
@@ -88,14 +101,14 @@ export class Server {
   public static getPlayerModel(player: IPlayer): PlayerViewModel {
     const game = player.game;
 
-    const players: Array<PublicPlayerModel> = game.getPlayersInGenerationOrder().map(this.getPlayer);
+    const players: Array<PublicPlayerModel> = game.playersInGenerationOrder.map((p) => this.getPlayer(p, p.color === player.color));
 
     const thisPlayerIndex = players.findIndex((p) => p.color === player.color);
     const thisPlayer: PublicPlayerModel = players[thisPlayerIndex];
 
     const rv: PlayerViewModel = {
       cardsInHand: cardsToModel(player, player.cardsInHand, {showCalculatedCost: true}),
-      ceoCardsInHand: cardsToModel(player, player.ceoCardsInHand),
+      ceoCardsInHand: cardsToModel(player, Array.from(player.ceoCardsInHand)),
       dealtCorporationCards: cardsToModel(player, player.dealtCorporationCards),
       dealtPreludeCards: cardsToModel(player, player.dealtPreludeCards),
       dealtCeoCards: cardsToModel(player, player.dealtCeoCards),
@@ -103,9 +116,10 @@ export class Server {
       draftedCards: cardsToModel(player, player.draftedCards, {showCalculatedCost: true}),
       game: this.getGameModel(player.game),
       id: player.id,
-      runId: runId,
+      color: player.color,
       pickedCorporationCard: player.pickedCorporationCard ? cardsToModel(player, [player.pickedCorporationCard]) : [],
       preludeCardsInHand: cardsToModel(player, player.preludeCardsInHand),
+      requestId: player.requestId,
       thisPlayer: thisPlayer,
       waitingFor: this.getWaitingFor(player, player.getWaitingFor()),
       players: players,
@@ -119,9 +133,8 @@ export class Server {
       color: 'neutral',
       id: game.spectatorId,
       game: this.getGameModel(game),
-      players: game.getPlayersInGenerationOrder().map(this.getPlayer),
+      players: game.playersInGenerationOrder.map((p) => this.getPlayer(p, false)),
       thisPlayer: undefined,
-      runId: runId,
     };
   }
 
@@ -148,15 +161,16 @@ export class Server {
       );
       let scores: Array<MilestoneScore> = [];
       if (claimed === undefined && claimedMilestones.length < MAX_MILESTONES) {
-        scores = game.getPlayers().map((player) => ({
-          playerColor: player.color,
-          playerScore: milestone.getScore(player),
+        scores = game.players.map((player) => ({
+          color: player.color,
+          score: milestone.getScore(player),
+          claimable: milestone.canClaim(player),
         }));
       }
 
       milestoneModels.push({
         playerName: claimed?.player.name,
-        playerColor: claimed?.player.color,
+        color: claimed?.player.color,
         name: milestone.name,
         scores,
       });
@@ -174,15 +188,15 @@ export class Server {
       const scorer = new AwardScorer(game, award);
       let scores: Array<AwardScore> = [];
       if (fundedAwards.length < MAX_AWARDS || funded !== undefined) {
-        scores = game.getPlayers().map((player) => ({
-          playerColor: player.color,
-          playerScore: scorer.get(player),
+        scores = game.players.map((player) => ({
+          color: player.color,
+          score: scorer.get(player),
         }));
       }
 
       awardModels.push({
         playerName: funded?.player.name,
-        playerColor: funded?.player.color,
+        color: funded?.player.color,
         name: award.name,
         scores: scores,
       });
@@ -198,21 +212,24 @@ export class Server {
     if (waitingFor === undefined) {
       return undefined;
     }
-    // TODO(kberg): in theory this should be in all the other toModel calls.
+    // Only the top-level input's warning reaches the client. Warnings on inputs
+    // nested in OrOptions, AndOptions, or SelectInitialCards are not sent.
     const model = waitingFor.toModel(player);
     model.warning = waitingFor.warning;
     return model;
     // showReset: player.game.inputsThisRound > 0 && player.game.resettable === true && player.game.phase === Phase.ACTION,
   }
 
-  public static getPlayer(player: IPlayer): PublicPlayerModel {
+  /** When the model is for this player, show the VP. Players like seeing their own VP even if the feature is off. */
+  public static getPlayer(player: IPlayer, modelIsForThisPlayer: boolean): PublicPlayerModel {
     const game = player.game;
-    const useHandicap = game.getPlayers().some((p) => p.handicap !== 0);
+    const useHandicap = game.players.some((p) => p.handicap !== 0);
     const model: PublicPlayerModel = {
       actionsTakenThisRound: player.actionsTakenThisRound,
       actionsTakenThisGame: player.actionsTakenThisGame,
       actionsThisGeneration: Array.from(player.actionsThisGeneration),
-      availableBlueCardActionCount: player.getAvailableBlueActionCount(),
+      alliedParty: player.alliedParty,
+      availableBlueCardActionCount: player.getPlayableActionCards().length,
       cardCost: player.cardCost,
       cardDiscount: player.colonies.cardDiscount,
       cardsInHandNbr: player.cardsInHand.length,
@@ -226,11 +243,11 @@ export class Server {
       heat: player.heat,
       heatProduction: player.production.heat,
       id: game.phase === Phase.END ? player.id : undefined,
-      influence: Turmoil.ifTurmoilElse(game, (turmoil) => turmoil.getPlayerInfluence(player), () => 0),
-      isActive: player.id === game.activePlayer,
+      influence: game.turmoil?.getInfluence(player) ?? 0,
+      isActive: player.id === game.activePlayer.id,
       lastCardPlayed: player.lastCardPlayed,
-      megaCredits: player.megaCredits,
-      megaCreditProduction: player.production.megacredits,
+      megacredits: player.megaCredits,
+      megacreditProduction: player.production.megacredits,
       name: player.name,
       needsToDraft: player.needsToDraft,
       needsToResearch: !game.hasResearched(player),
@@ -239,19 +256,19 @@ export class Server {
       plantProduction: player.production.plants,
       protectedResources: Server.getResourceProtections(player),
       protectedProduction: Server.getProductionProtections(player),
-      tableau: cardsToModel(player, player.tableau, {showResources: true}),
+      tableau: cardsToModel(player, player.tableau.asArray(), {showResources: true}),
       selfReplicatingRobotsCards: Server.getSelfReplicatingRobotsTargetCards(player),
       steel: player.steel,
       steelProduction: player.production.steel,
       steelValue: player.getSteelValue(),
       tags: player.tags.countAllTags(),
-      terraformRating: player.getTerraformRating(),
-      timer: player.timer.serialize(),
+      terraformRating: player.terraformRating,
+      timer: player.timer.toModel(),
       titanium: player.titanium,
       titaniumProduction: player.production.titanium,
       titaniumValue: player.getTitaniumValue(),
-      tradesThisGeneration: player.colonies.tradesThisGeneration,
-      corruption: player.underworldData.corruption,
+      tradesThisGeneration: player.colonies.usedTradeFleets,
+      underworldData: player.underworldData,
       victoryPointsBreakdown: {
         terraformRating: 0,
         milestones: 0,
@@ -272,16 +289,33 @@ export class Server {
         negativeVP: 0,
       },
       victoryPointsByGeneration: [],
-      excavations: UnderworldExpansion.excavationMarkerCount(player),
-      alliedParty: player.alliedParty,
+      globalParameterSteps: {},
     };
 
-    if (game.phase === Phase.END || game.isSoloMode() || game.gameOptions.showOtherPlayersVP === true) {
+    if (Server.isVictoryPointsVisible(game, modelIsForThisPlayer)) {
       model.victoryPointsBreakdown = player.getVictoryPoints();
       model.victoryPointsByGeneration = player.victoryPointsByGeneration;
+      model.globalParameterSteps = player.globalParameterSteps;
     }
 
+    model.deltaProject = player.deltaProjectData;
+
     return model;
+  }
+
+  /** Returns true when the player's victory points may be sent in this model. */
+  private static isVictoryPointsVisible(game: IGame, modelIsForThisPlayer: boolean): boolean {
+    if (game.phase === Phase.END) {
+      return true;
+    }
+    switch (game.gameOptions.showVP) {
+    case 'all':
+      return true;
+    case 'yours':
+      return modelIsForThisPlayer || game.isSoloMode();
+    case 'none':
+      return false;
+    }
   }
 
   private static getResourceProtections(player: IPlayer) {
@@ -301,7 +335,7 @@ export class Server {
 
     if (player.plantsAreProtected()) {
       protection.plants = 'on';
-    } else if (player.cardIsInEffect(CardName.BOTANICAL_EXPERIENCE)) {
+    } else if (player.tableau.has(CardName.BOTANICAL_EXPERIENCE)) {
       protection.plants = 'half';
     }
 
@@ -309,7 +343,7 @@ export class Server {
   }
 
   private static getProductionProtections(player: IPlayer) {
-    const defaultProteection = player.cardIsInEffect(CardName.PRIVATE_SECURITY) ? 'on' : 'off';
+    const defaultProteection = player.tableau.has(CardName.PRIVATE_SECURITY) ? 'on' : 'off';
     const protection: Record<Resource, Protection> = {
       megacredits: defaultProteection,
       steel: defaultProteection,
@@ -347,33 +381,37 @@ export class Server {
     gagarin: ReadonlyArray<SpaceId> = [],
     cathedrals: ReadonlyArray<SpaceId> = [],
     nomads: SpaceId | undefined = undefined): Array<SpaceModel> {
-    const volcanicSpaceIds = board.volcanicSpaceIds;
     const noctisCitySpaceId = board.noctisCitySpaceId;
 
     return board.spaces.map((space) => {
       let highlight: SpaceHighlight = undefined;
-      if (volcanicSpaceIds.includes(space.id)) {
+      if (space.volcanic) {
         highlight = 'volcanic';
       } else if (noctisCitySpaceId === space.id) {
         highlight = 'noctis';
       }
 
       const model: SpaceModel = {
-        x: space.x,
-        y: space.y,
         id: space.id,
         spaceType: space.spaceType,
         bonus: space.bonus,
       };
+      const a9 = board.A9[space.id];
+      if (a9 !== undefined) {
+        model.a9 = a9;
+      }
       const tileType = space.tile?.tileType;
       if (tileType !== undefined) {
         model.tileType = tileType;
+      }
+      if (space.cube !== undefined) {
+        model.cube = space.cube;
       }
       const color = this.getColor(space);
       if (color !== undefined) {
         model.color = color;
       }
-      if (highlight === undefined) {
+      if (highlight !== undefined) {
         model.highlight = highlight;
       }
       if (space.tile?.rotated === true) {
@@ -390,7 +428,7 @@ export class Server {
         model.nomads = true;
       }
       if (space.undergroundResources !== undefined) {
-        model.undergroundResources = space.undergroundResources;
+        model.undergroundResource = space.undergroundResources;
       }
       if (space.excavator !== undefined) {
         model.excavator = space.excavator.color;
@@ -410,35 +448,17 @@ export class Server {
       boardName: options.boardName,
       bannedCards: options.bannedCards,
       draftVariant: options.draftVariant,
-      escapeVelocityMode: options.escapeVelocityMode,
-      escapeVelocityThreshold: options.escapeVelocityThreshold,
-      escapeVelocityBonusSeconds: options.escapeVelocityBonusSeconds,
-      escapeVelocityPeriod: options.escapeVelocityPeriod,
-      escapeVelocityPenalty: options.escapeVelocityPenalty,
-      expansions: {
-        corpera: options.corporateEra,
-        promo: options.promoCardsOption,
-        venus: options.venusNextExtension,
-        colonies: options.coloniesExtension,
-        prelude: options.preludeExtension,
-        prelude2: options.prelude2Expansion,
-        turmoil: options.turmoilExtension,
-        community: options.communityCardsOption,
-        ares: options.aresExtension,
-        moon: options.moonExpansion,
-        pathfinders: options.pathfindersExpansion,
-        ceo: options.ceoExtension,
-        starwars: options.starWarsExpansion,
-        underworld: options.underworldExpansion,
-      },
+      escapeVelocity: options.escapeVelocity,
+      expansions: options.expansions,
       fastModeOption: options.fastModeOption,
       includedCards: options.includedCards,
       includeFanMA: options.includeFanMA,
       initialDraftVariant: options.initialDraftVariant,
       preludeDraftVariant: options.preludeDraftVariant,
+      ceosDraftVariant: options.ceosDraftVariant,
       politicalAgendasExtension: options.politicalAgendasExtension,
       removeNegativeGlobalEvents: options.removeNegativeGlobalEventsOption,
-      showOtherPlayersVP: options.showOtherPlayersVP,
+      showVP: options.showVP,
       showTimers: options.showTimers,
       shuffleMapOption: options.shuffleMapOption,
       solarPhaseOption: options.solarPhaseOption,
@@ -448,17 +468,34 @@ export class Server {
       requiresVenusTrackCompletion: options.requiresVenusTrackCompletion,
       twoCorpsVariant: options.twoCorpsVariant,
       undoOption: options.undoOption,
+
+      // These are only supplied for the JSON, and
+      // some of them can be a bit large.
+      aresHazards: options.aresHazards,
+      clonedGamedId: options.clonedGamedId,
+      customCeos: options.customCeos,
+      customColoniesList: options.customColoniesList,
+      customCorporationsList: options.customCorporationsList,
+      customPreludes: options.customPreludes,
+      modularMA: options.modularMA,
+      moonStandardProjectVariant: options.moonStandardProjectVariant,
+      moonStandardProjectVariant1: options.moonStandardProjectVariant1,
+      startingCeos: options.startingCeos,
+      startingCorporations: options.startingCorporations,
+      startingPreludes: options.startingPreludes,
     };
   }
 
   private static getMoonModel(game: IGame): MoonModel | undefined {
-    return MoonExpansion.ifElseMoon(game, (moonData) => {
+    const moonData = game.moonData;
+    if (moonData) {
       return {
-        logisticsRate: moonData.logisticRate,
+        logisticRate: moonData.logisticRate,
         miningRate: moonData.miningRate,
         habitatRate: moonData.habitatRate,
         spaces: this.getSpaces(moonData.moon),
       };
-    }, () => undefined);
+    }
+    return undefined;
   }
 }

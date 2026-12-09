@@ -21,9 +21,9 @@ export class MercenarySquad extends Card implements IProjectCard {
       requirements: {corruption: 1},
 
       metadata: {
-        cardNumber: 'U83',
+        cardNumber: 'U083',
         renderData: CardRenderer.builder((b) => {
-          b.minus().wild(2, {all});
+          b.wild(-2, {all});
         }),
         description: 'Requires 1 corruption. Remove up to 2 resources from ANY card',
       },
@@ -35,9 +35,9 @@ export class MercenarySquad extends Card implements IProjectCard {
     if (cards.length === 0) {
       return false;
     }
-    if (player.game.getPlayers().length > 1) {
+    if (player.game.players.length > 1) {
       if (!cards.some((card) => player.game.getCardPlayerOrThrow(card.name) !== player)) {
-        this.warnings.add('selfTarget');
+        this.addWarning('selfTarget');
       }
     }
     return true;

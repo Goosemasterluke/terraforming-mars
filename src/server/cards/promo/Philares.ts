@@ -12,6 +12,10 @@ import {SelectResources} from '../../inputs/SelectResources';
 import {message} from '../../logs/MessageBuilder';
 import {ICorporationCard} from '../corporation/ICorporationCard';
 
+const HELP_TEXT = `
+Philares's effect does not trigger when tiles are placed on The Moon. This is an intentional decision to prevent it from being overpowered.
+` as const;
+
 export class Philares extends CorporationCard implements ICorporationCard {
   constructor() {
     super({
@@ -26,7 +30,6 @@ export class Philares extends CorporationCard implements ICorporationCard {
 
       metadata: {
         cardNumber: 'R25',
-        hasExternalHelp: true,
         description: 'You start with 47 M€. As your first action, place a greenery tile and raise the oxygen 1 step.',
         renderData: CardRenderer.builder((b) => {
           b.megacredits(47).nbsp.greenery();
@@ -37,6 +40,7 @@ export class Philares extends CorporationCard implements ICorporationCard {
             });
           });
         }),
+        helpText: HELP_TEXT,
       },
     });
   }
@@ -63,7 +67,7 @@ export class Philares extends CorporationCard implements ICorporationCard {
         cardOwner.game.log('${0} must select ${1} bonus resource(s) from ${2}\' ability', (b) => b.player(cardOwner).number(count).card(this));
         return new SelectResources(message('Gain ${0} standard resources', (b) => b.number(count)), count)
           .andThen((units) => {
-            cardOwner.stock.addUnits(units, {log: true});
+            cardOwner.stock.adjust(units, {log: true});
             return undefined;
           });
       },

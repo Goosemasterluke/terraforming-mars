@@ -1,41 +1,41 @@
 <template>
   <div v-show="isVisible()">
-    <div :class="'player_translucent_bg_color_' + player.color" class="other_player_header">
-      <div class="player_name">{{ player.name }} <span v-i18n>played cards</span></div>
+    <div :class="'player-translucent-bg-color-' + player.color" class="other-player-header">
+      <div class="player-name">{{ player.name }} <span v-i18n>played cards</span></div>
       <AppButton size="big" type="close" @click="hideMe" :disableOnServerBusy="false" align="right" />
     </div>
-    <div class="other_player_cont menu">
-        <div v-if="player.tableau.length > 0" class="player_home_block">
-            <div>
-                <div v-for="card in getCardsByType(player.tableau, [CardType.CORPORATION])" :key="card.name" class="cardbox">
-                    <Card :card="card" :actionUsed="isCardActivated(card, player)" :cubeColor="player.color"/>
-                </div>
-                <div v-for="card in getCardsByType(player.tableau, [CardType.CEO])" :key="card.name" class="cardbox">
-                    <Card :card="card" :actionUsed="isCardActivated(card, player)" :cubeColor="player.color"/>
-                </div>
+    <div class="other-player-cont menu">
+      <div v-if="player.tableau.length > 0" class="player-home-block">
+        <div>
+          <div v-for="card in getCardsByType(player.tableau, [CardType.CORPORATION])" :key="card.name" class="cardbox">
+            <Card :card="card" :actionUsed="isCardActivated(card, player)" :cubeColor="player.color" />
+          </div>
+          <div v-for="card in getCardsByType(player.tableau, [CardType.CEO])" :key="card.name" class="cardbox">
+            <Card :card="card" :actionUsed="isCardActivated(card, player)" :cubeColor="player.color" />
+          </div>
 
-                <div v-for="card in sortActiveCards(getCardsByType(player.tableau, [CardType.ACTIVE]))" :key="card.name" class="cardbox">
-                    <Card :card="card" :actionUsed="isCardActivated(card, player)" :cubeColor="player.color"/>
-                </div>
-                <stacked-cards :cards="getCardsByType(player.tableau, [CardType.AUTOMATED, CardType.PRELUDE])" :player="player"></stacked-cards>
-                <stacked-cards :cards="getCardsByType(player.tableau, [CardType.EVENT])" :player="player"></stacked-cards>
-            </div>
+          <div v-for="card in sortActiveCards(getCardsByType(player.tableau, [CardType.ACTIVE]))" :key="card.name" class="cardbox">
+            <Card :card="card" :actionUsed="isCardActivated(card, player)" :cubeColor="player.color" />
+          </div>
+          <StackedCards :cards="getCardsByType(player.tableau, [CardType.AUTOMATED, CardType.PRELUDE])" :player="player" />
+          <StackedCards :cards="getCardsByType(player.tableau, [CardType.EVENT])" :player="player" />
         </div>
-        <div v-if="player.selfReplicatingRobotsCards.length > 0" class="player_home_block">
-            <span v-i18n>Self-replicating Robots cards</span>
-            <div>
-                <div v-for="card in player.selfReplicatingRobotsCards" :key="card.name" class="cardbox">
-                    <Card :card="card" />
-                </div>
-            </div>
+      </div>
+      <div v-if="player.selfReplicatingRobotsCards.length > 0" class="player-home-block">
+        <span v-i18n>Self-replicating Robots cards</span>
+        <div>
+          <div v-for="card in player.selfReplicatingRobotsCards" :key="card.name" class="cardbox">
+            <Card :card="card" />
+          </div>
         </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script lang="ts">
 
-import Vue from 'vue';
+import {defineComponent} from 'vue';
 
 import StackedCards from '@/client/components/StackedCards.vue';
 import {PublicPlayerModel} from '@/common/models/PlayerModel';
@@ -46,19 +46,21 @@ import {CardType} from '@/common/cards/CardType';
 import {getCardsByType, isCardActivated} from '@/client/utils/CardUtils';
 import {sortActiveCards} from '@/client/utils/ActiveCardsSortingOrder';
 
-export default Vue.extend({
+export default defineComponent({
   name: 'OtherPlayer',
   props: {
     player: {
       type: Object as () => PublicPlayerModel,
+      required: true,
     },
     playerIndex: {
       type: Number,
+      required: true,
     },
   },
   components: {
     AppButton,
-    'stacked-cards': StackedCards,
+    StackedCards,
     Card,
   },
   methods: {

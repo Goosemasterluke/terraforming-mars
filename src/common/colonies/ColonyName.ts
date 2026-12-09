@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-syntax
 export enum ColonyName {
     CALLISTO = 'Callisto',
     CERES = 'Ceres',
@@ -22,6 +23,8 @@ export enum ColonyName {
     LEAVITT = 'Leavitt',
     PALLAS = 'Pallas',
     DEIMOS = 'Deimos',
+    TERRA = 'Terra',
+    KUIPER = 'Kuiper',
 
     // Pathfinders
     LEAVITT_II = 'Leavitt II',

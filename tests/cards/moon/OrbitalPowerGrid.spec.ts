@@ -10,7 +10,7 @@ describe('OrbitalPowerGrid', () => {
   let card: OrbitalPowerGrid;
 
   beforeEach(() => {
-    [/* game */, player] = testGame(1, {moonExpansion: true});
+    [/* game */, player] = testGame(1, {expansions: {moon: true}});
     card = new OrbitalPowerGrid();
   });
 
@@ -18,7 +18,7 @@ describe('OrbitalPowerGrid', () => {
     player.cardsInHand = [card];
     player.megaCredits = card.cost;
 
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
   });
 
   it('play', () => {

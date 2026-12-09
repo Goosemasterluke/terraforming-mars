@@ -9,6 +9,7 @@ import {SelectOption} from '../../inputs/SelectOption';
 import {CardName} from '../../../common/cards/CardName';
 import {Priority} from '../../deferredActions/Priority';
 import {CardRenderer} from '../render/CardRenderer';
+import {ICard} from '../ICard';
 
 export class MarsUniversity extends Card implements IProjectCard {
   constructor() {
@@ -23,19 +24,21 @@ export class MarsUniversity extends Card implements IProjectCard {
         cardNumber: '073',
         renderData: CardRenderer.builder((b) => {
           b.effect('When you play a science tag, including this, you may discard a card from hand to draw a card.', (eb) => {
-            eb.tag(Tag.SCIENCE).startEffect.minus().cards(1).nbsp.plus().cards(1);
+            eb.tag(Tag.SCIENCE).startEffect.cards(-1).nbsp.plus().cards(1);
           });
         }),
       },
     });
   }
 
-  public onCardPlayed(player: IPlayer, card: IProjectCard) {
+  public onCardPlayed(player: IPlayer, card: ICard) {
     const scienceTags = player.tags.cardTagCount(card, Tag.SCIENCE);
     this.onScienceTagAdded(player, scienceTags);
   }
-  public onColonyAddedToLeavitt(player: IPlayer) {
-    this.onScienceTagAdded(player, 1);
+  public onNonCardTagAdded(player: IPlayer, tag: Tag) {
+    if (tag === Tag.SCIENCE) {
+      this.onScienceTagAdded(player, 1);
+    }
   }
   public onScienceTagAdded(player: IPlayer, count: number) {
     for (let i = 0; i < count; i++) {

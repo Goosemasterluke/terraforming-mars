@@ -6,6 +6,13 @@ import {Log} from '@/common/logs/Log';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {tileTypeToString} from '@/common/TileType';
 import {Color} from '@/common/Color';
+import {DirectiveBinding} from 'vue';
+
+declare global {
+  interface Window {
+    _translations: { [key: string]: string } | undefined;
+  }
+}
 
 type Context = {
   playerView: PlayerViewModel | undefined;
@@ -17,10 +24,10 @@ const context: Context = {
   players: new Map(),
 };
 
-export function setTranslationContext(game: PlayerViewModel) {
-  context.playerView = game;
+export function setTranslationContext(playerView: PlayerViewModel) {
+  context.playerView = playerView;
   context.players.clear();
-  for (const player of game.players) {
+  for (const player of playerView.players) {
     context.players.set(player.color, player.name);
   }
 }
@@ -36,16 +43,24 @@ export function translateMessage(message: Message): string {
       return context.players.get(datum.value) ?? datum.value;
     case LogMessageDataType.TILE_TYPE:
       return tileTypeToString[datum.value];
+    case LogMessageDataType.MARKDOWN:
+      return datum.value;
     default:
-      return translateText(datum.value.toString());
+      return translateText(String(datum.value));
     }
   });
 }
 
 let translated: Set<string> | undefined;
+
+export function setTranslationsForTest(translations: {[key: string]: string} | undefined) {
+  window._translations = translations;
+  translated = undefined;
+}
+
 export function translateText(englishText: string): string {
   const lang = getPreferences().lang;
-  const translations: {[key: string]: string} | undefined = (window as any)._translations;
+  const translations: {[key: string]: string} | undefined = window._translations;
   if (lang === 'en' || translations === undefined) {
     return englishText;
   }
@@ -54,6 +69,13 @@ export function translateText(englishText: string): string {
 
   // Don't translate non-word strings
   if (/^(\W|\d)*$/.test(englishText)) {
+    return englishText;
+  }
+
+  // Don't translate strings that are non-word apart from icon shortcodes such as :r:megacredits:
+  // Those should be sent as MARKDOWN data, which isn't translated.
+  // TODO: Remove on 2027-01-01.
+  if (/^(\W|\d)*$/.test(englishText.replace(/:[a-z]+:[\w-]+:/g, ''))) {
     return englishText;
   }
 
@@ -72,15 +94,17 @@ export function translateText(englishText: string): string {
   }
 
   if (translatedText === undefined) {
-  // The i18n plugin sends translated strings back here. That means that sometimes this tries to
-  // Since the phrase it sends is not English, it can't be found, and this reports an error to the
-  // browser.
-  //
-  // This Set reduces that by seeing if the string is of the new language, and ignores reporting the error.
+    // The i18n plugin sends translated strings back here. That means that sometimes this tries to
+    // Since the phrase it sends is not English, it can't be found, and this reports an error to the
+    // browser.
+    //
+    // This Set reduces that by seeing if the string is of the new language, and ignores reporting the error.
     if (translated === undefined) {
       translated = new Set();
       for (const k in translations) {
-        if (translations.hasOwnProperty(k)) translated.add(translations[k]);
+        if (Object.hasOwn(translations, k)) {
+          translated.add(translations[k]);
+        }
       }
     }
     if (!translated.has(englishText)) {
@@ -107,6 +131,7 @@ export function translateTextWithParams(englishText: string, params: Array<strin
   return translateMessage(message);
 }
 
+// Remove newlines and compress multiple spaces.
 function normalizeText(text: string): string {
   return text.replace(/[\n\r]/g, '').replace(/[ ]+/g, ' ').trim();
 }
@@ -121,13 +146,15 @@ function translateChildren(node: Node, params: string[] | undefined) {
         text.data = translatedText;
       }
     } else {
-      if (child.nodeType === Node.ELEMENT_NODE && (child as HTMLElement).getAttribute('tm-has-i18n') === 'true') continue;
+      if (child.nodeType === Node.ELEMENT_NODE && (child as HTMLElement).getAttribute('tm-has-i18n') === 'true') {
+        continue;
+      }
       translateChildren(child, params);
     }
   }
 }
 
-export function translateTextNode(el: HTMLElement, binding: any) {
+export function translateTextNode(el: HTMLElement, binding: DirectiveBinding) {
   let params: string[] | undefined = undefined;
   if (binding?.value) {
     params = binding.value instanceof Array ? binding.value : [binding.value];
@@ -136,8 +163,14 @@ export function translateTextNode(el: HTMLElement, binding: any) {
 }
 
 export const $t = function(msg: string | Message | number | undefined) {
-  if (!msg) return '';
-  if (typeof msg === 'number') return msg.toString();
-  if (typeof msg === 'string') return translateText(msg);
+  if (!msg) {
+    return '';
+  }
+  if (typeof msg === 'number') {
+    return msg.toString();
+  }
+  if (typeof msg === 'string') {
+    return translateText(msg);
+  }
   return translateMessage(msg);
 };

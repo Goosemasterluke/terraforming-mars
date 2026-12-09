@@ -1,12 +1,13 @@
 import {expect} from 'chai';
 import {MediaFrenzy} from '../../../src/server/cards/underworld/MediaFrenzy';
 import {testGame} from '../../TestGame';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {SelectPlayer} from '../../../src/server/inputs/SelectPlayer';
 import {CardType} from '../../../src/common/cards/CardType';
 import {PrivateMilitaryContractor} from '../../../src/server/cards/underworld/PrivateMilitaryContractor';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
 import {assertIsMaybeBlock} from '../../underworld/underworldAssertions';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('MediaFrenzy', () => {
   it('canPlay', () => {
@@ -26,7 +27,7 @@ describe('MediaFrenzy', () => {
 
   it('play', () => {
     const card = new MediaFrenzy();
-    const [game, player, player2, player3, player4] = testGame(4, {underworldExpansion: true});
+    const [game, player, player2, player3, player4] = testGame(4, {expansions: {underworld: true}});
 
     player.underworldData.corruption = 2;
     player2.underworldData.corruption = 2;
@@ -53,7 +54,7 @@ describe('MediaFrenzy', () => {
 
   it('play, player has private military contractors', () => {
     const card = new MediaFrenzy();
-    const [game, player, player2] = testGame(2, {underworldExpansion: true});
+    const [game, player, player2] = testGame(2, {expansions: {underworld: true}});
 
     const privateMiltaryContractors = new PrivateMilitaryContractor();
     player2.playedCards.push(privateMiltaryContractors);

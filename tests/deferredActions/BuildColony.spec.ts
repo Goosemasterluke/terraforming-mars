@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {BuildColony} from '../../src/server/deferredActions/BuildColony';
 import {TestPlayer} from '../TestPlayer';
-import {cast} from '../TestingUtils';
+import {cast} from '@/common/utils/utils';
 import {testGame} from '../TestGame';
 import {ColonyName} from '../../src/common/colonies/ColonyName';
 import {SelectColony} from '../../src/server/inputs/SelectColony';
@@ -14,7 +14,7 @@ describe('BuildColony', () => {
 
   beforeEach(() => {
     [/* unused */, player, player2, player3] = testGame(3, {
-      coloniesExtension: true,
+      expansions: {colonies: true},
       customColoniesList: [
         // The important thing is that Europa is absent.
         ColonyName.GANYMEDE,

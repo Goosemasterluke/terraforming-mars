@@ -24,7 +24,9 @@ export class Oscar extends CeoCard {
 
   public override play(player: IPlayer) {
     const turmoil = player.game.turmoil;
-    if (turmoil) turmoil.addInfluenceBonus(player);
+    if (turmoil) {
+      turmoil.addInfluenceBonus(player);
+    }
     return undefined;
   }
 
@@ -33,15 +35,15 @@ export class Oscar extends CeoCard {
       return false;
     }
     const turmoil = Turmoil.getTurmoil(player.game);
-    return turmoil.hasDelegatesInReserve(player) && turmoil.chairman !== player;
+    return turmoil.delegateReserve.has(player) && turmoil.chairman !== player;
   }
 
   public action(player: IPlayer): PlayerInput | undefined {
     const turmoil = Turmoil.getTurmoil(player.game);
     turmoil.setNewChairman(player, player.game, /* setAgenda*/false, /* gainTR*/false);
     turmoil.delegateReserve.remove(player);
-    // Increase totalDelegatesPlaced manually since we're not using SendDeletageToArea()
-    // If we dont do this player will not get the bonus for POLITICAN Awards
+    // Increase totalDelegatesPlaced manually since we're not using SendDelegateToArea()
+    // If we don't do this player will not get the bonus for POLITICIAN Awards
     player.totalDelegatesPlaced += 1;
     this.isDisabled = true;
     return undefined;

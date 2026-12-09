@@ -17,7 +17,7 @@ describe('BeholdTheEmperor', () => {
 
   beforeEach(() => {
     card = new BeholdTheEmperor();
-    [game, player, player2] = testGame(2, {turmoilExtension: true});
+    [game, player, player2] = testGame(2, {expansions: {turmoil: true}});
     turmoil = game.turmoil!;
   });
 
@@ -64,12 +64,12 @@ describe('BeholdTheEmperor', () => {
     expect(greens.delegates.size).eq(1);
 
     game.phase = Phase.SOLAR;
-    turmoil.endGeneration(game);
+    turmoil.runTurmoilPhase(game);
     runAllActions(game);
 
     expect(turmoil.chairman).to.eq(player);
-    expect(player.getTerraformRating()).to.eq(20);
-    expect(player2.getTerraformRating()).to.eq(19);
+    expect(player.terraformRating).to.eq(20);
+    expect(player2.terraformRating).to.eq(19);
 
     expect(turmoil.rulingParty).to.eq(kelvinists);
     expect(turmoil.dominantParty).to.eq(reds);

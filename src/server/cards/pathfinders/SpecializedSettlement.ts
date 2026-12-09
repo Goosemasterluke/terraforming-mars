@@ -1,6 +1,6 @@
 import {IProjectCard} from '../IProjectCard';
 import {Tag} from '../../../common/cards/Tag';
-import {Card} from '../Card';
+import {Card, productionBoxWithBonusResource} from '../Card';
 import {CardType} from '../../../common/cards/CardType';
 import {CardName} from '../../../common/cards/CardName';
 import {IPlayer} from '../../IPlayer';
@@ -11,6 +11,8 @@ import {CardRenderer} from '../render/CardRenderer';
 import {SpaceBonus} from '../../../common/boards/SpaceBonus';
 import {SelectResourceTypeDeferred} from '../../deferredActions/SelectResourceTypeDeferred';
 import {Units} from '../../../common/Units';
+import {PathfindersExpansion} from '../../pathfinders/PathfindersExpansion';
+import {AdjustProduction} from '../../deferredActions/AdjustProduction';
 
 export class SpecializedSettlement extends Card implements IProjectCard {
   constructor() {
@@ -26,7 +28,7 @@ export class SpecializedSettlement extends Card implements IProjectCard {
           'Place a city tile on Mars. Increase your production by 1 of a resource on the map gained by placement bonus.',
         renderData: CardRenderer.builder((b) => {
           b.production((pb) => {
-            pb.minus().energy(1).br;
+            pb.energy(-1).br;
             pb.plus().megacredits(3);
             pb.plus().wild(1);
           }).nbsp.city();
@@ -35,86 +37,84 @@ export class SpecializedSettlement extends Card implements IProjectCard {
     });
   }
 
-  public bonusResource?: Array<Resource>;
+  public bonusResource: Array<Resource> | undefined;
 
   public override bespokeCanPlay(player: IPlayer): boolean {
-    return player.production.energy >= 1 &&
-      player.game.board.getAvailableSpacesForCity(player).length > 0;
+    if (player.game.board.getAvailableSpacesForCity(player).length === 0) {
+      return false;
+    }
+    if (player.production.energy >= 1) {
+      return true;
+    }
+    // A Mars-track advance can grant +1 energy production, which offsets the cost.
+    return PathfindersExpansion.willGainEnergyProductionOnNextMarsTag(player);
   }
 
-  private bonusResources(space: Space) {
+  private static readonly RESOURCES_FOR_BONUS: Partial<Record<SpaceBonus, Resource>> = {
+    [SpaceBonus.STEEL]: Resource.STEEL,
+    [SpaceBonus.TITANIUM]: Resource.TITANIUM,
+    [SpaceBonus.PLANT]: Resource.PLANTS,
+    [SpaceBonus.ENERGY]: Resource.ENERGY,
+    [SpaceBonus.HEAT]: Resource.HEAT,
+  };
+
+  private bonusResources(space: Space): ReadonlySet<Resource> {
     const resources: Set<Resource> = new Set();
-    space.bonus.forEach((bonus) => {
-      switch (bonus) {
-      case SpaceBonus.STEEL:
-        resources.add(Resource.STEEL);
-        break;
-      case SpaceBonus.TITANIUM:
-        resources.add(Resource.TITANIUM);
-        break;
-      case SpaceBonus.PLANT:
-        resources.add(Resource.PLANTS);
-        break;
-      case SpaceBonus.ENERGY:
-        resources.add(Resource.ENERGY);
-        break;
-      case SpaceBonus.HEAT:
-        resources.add(Resource.HEAT);
-        break;
-      }
-    });
-    return Array.from(resources);
+    space.bonus
+      .map((bonus) => SpecializedSettlement.RESOURCES_FOR_BONUS[bonus])
+      .filter((resource) => resource !== undefined)
+      .forEach((resource) => resources.add(resource));
+    return resources;
   }
 
   public override bespokePlay(player: IPlayer) {
-    player.production.adjust(SpecializedSettlement.defaultProductionBox);
+    // Deferred in case the energy production gain comes from the Planetary track.
+    player.game.defer(new AdjustProduction(player, this.defaultProductionBox));
+
     return new SelectSpace(
       'Select space for city tile',
       player.game.board.getAvailableSpacesForCity(player))
       .andThen((space) => {
         const coveringExistingTile = space.tile !== undefined;
 
-        player.game.addCity(player, space);
+        player.game.addCity(player, space, this.name);
 
-        if (coveringExistingTile) return;
-        const bonusResources = this.bonusResources(space);
-        if (bonusResources.length === 0) return;
+        if (coveringExistingTile) {
+          return;
+        }
 
-        player.game.defer(new SelectResourceTypeDeferred(
-          player, bonusResources,
-          'Select a resource to gain 1 unit of production'))
-          .andThen(
-            (resource) => {
-              player.production.add(resource, 1, {log: true});
-              this.bonusResource = [resource];
-            },
-          );
+        this.produceForTile(player, this.bonusResources(space));
         return undefined;
       },
       );
   }
 
-  private static defaultProductionBox = Units.of({energy: -1, megacredits: 3});
-
-  public productionBox() {
-    const units = {...SpecializedSettlement.defaultProductionBox};
-    if (this.bonusResource && this.bonusResource.length === 1) {
-      units[this.bonusResource[0]] += 1;
-    }
-    return units;
+  private gainProduction(player: IPlayer, resource: Resource) {
+    player.production.add(resource, 1, {log: true});
+    this.bonusResource = [resource];
   }
 
-  public produceForTile(player: IPlayer, bonusResources: Array<Resource>) {
-    if (bonusResources.length === 0) return;
+  public onStandardResourcePlacementBonus(cardOwner: IPlayer, activePlayer: IPlayer, space: Space, resource: Resource) {
+    // A wild standard resource bonus is chosen after the city is placed, so produceForTile can't see it.
+    // The city tile carries this card's name, which limits this to its own space.
+    if (cardOwner === activePlayer && space.tile?.card === this.name) {
+      this.gainProduction(cardOwner, resource);
+    }
+  }
+
+  public readonly defaultProductionBox = Units.of({energy: -1, megacredits: 3});
+  public productionBox() {
+    return productionBoxWithBonusResource(this);
+  }
+
+  private produceForTile(player: IPlayer, bonusResources: ReadonlySet<Resource>) {
+    if (bonusResources.size === 0) {
+      return;
+    }
 
     player.game.defer(new SelectResourceTypeDeferred(
-      player, bonusResources,
+      player, Array.from(bonusResources),
       'Select a resource to gain 1 unit of production'))
-      .andThen(
-        (resource) => {
-          player.production.add(resource, 1, {log: true});
-          this.bonusResource = [resource];
-        },
-      );
+      .andThen((resource) => this.gainProduction(player, resource));
   }
 }

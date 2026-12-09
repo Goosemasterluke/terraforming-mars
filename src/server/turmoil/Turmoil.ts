@@ -9,6 +9,7 @@ import {Greens} from './parties/Greens';
 import {IGame} from '../IGame';
 import {GlobalEventDealer, getGlobalEventByName} from './globalEvents/GlobalEventDealer';
 import {IGlobalEvent} from './globalEvents/IGlobalEvent';
+import {Random} from '@/common/utils/Random';
 import {SerializedDelegate, SerializedTurmoil} from './SerializedTurmoil';
 import {DELEGATES_FOR_NEUTRAL_PLAYER, DELEGATES_PER_PLAYER} from '../../common/constants';
 import {PoliticalAgendasData, PoliticalAgendas} from './PoliticalAgendas';
@@ -28,14 +29,14 @@ export type Delegate = IPlayer | NeutralPlayer;
 
 export type PartyFactory = new() => IParty;
 
-export const ALL_PARTIES: Record<PartyName, PartyFactory> = {
+export const ALL_PARTIES = {
   [PartyName.MARS]: MarsFirst,
   [PartyName.SCIENTISTS]: Scientists,
   [PartyName.UNITY]: Unity,
   [PartyName.GREENS]: Greens,
   [PartyName.REDS]: Reds,
   [PartyName.KELVINISTS]: Kelvinists,
-};
+} satisfies Record<PartyName, PartyFactory>;
 
 function createParties(): ReadonlyArray<IParty> {
   return [new MarsFirst(), new Scientists(), new Unity(), new Greens(), new Reds(), new Kelvinists()];
@@ -53,7 +54,7 @@ export class Turmoil {
   public usedFreeDelegateAction = new Set<IPlayer>();
   public delegateReserve = new MultiSet<Delegate>();
   public parties = createParties();
-  public playersInfluenceBonus = new Map<string, number>();
+  public playersInfluenceBonus = new Map<PlayerId, number>();
   public readonly globalEventDealer: GlobalEventDealer;
   public distantGlobalEvent: IGlobalEvent | undefined;
   public comingGlobalEvent: IGlobalEvent | undefined;
@@ -83,7 +84,7 @@ export class Turmoil {
     // Init parties
     turmoil.parties = createParties();
 
-    game.getPlayersInGenerationOrder().forEach((player) => {
+    game.playersInGenerationOrder.forEach((player) => {
       turmoil.delegateReserve.add(player, DELEGATES_PER_PLAYER);
     });
     // One Neutral delegate is already Chairman
@@ -99,37 +100,16 @@ export class Turmoil {
 
   public static getTurmoil(game: IGame): Turmoil {
     if (game.turmoil === undefined) {
-      throw new Error(`Assertion error: Turmoil not defined for ${game.id}`);
+      throw new Error(`Assertion failure: game.turmoil not defined for ${game.id}`);
     }
     return game.turmoil;
   }
 
-  public static ifTurmoil(game: IGame, cb: (turmoil: Turmoil) => void) {
-    if (game.gameOptions.turmoilExtension !== false) {
-      if (game.turmoil === undefined) {
-        console.log(`Assertion failure: game.turmoil is undefined for ${game.id}`);
-      } else {
-        return cb(game.turmoil);
-      }
-    }
-  }
-
-  public static ifTurmoilElse<T>(game: IGame, cb: (turmoil: Turmoil) => T, elseCb: () => T): T {
-    if (game.gameOptions.turmoilExtension !== false) {
-      if (game.turmoil === undefined) {
-        console.log(`Assertion failure: game.turmoil is undefined for ${game.id}`);
-      } else {
-        return cb(game.turmoil);
-      }
-    }
-    return elseCb();
-  }
-
   public initGlobalEvent(game: IGame) {
     // Draw the first global event to setup the game
-    this.comingGlobalEvent = this.globalEventDealer.draw();
+    this.comingGlobalEvent = this.globalEventDealer.draw(game);
     this.addNeutralDelegate(this.comingGlobalEvent?.revealedDelegate, game);
-    this.distantGlobalEvent = this.globalEventDealer.draw();
+    this.distantGlobalEvent = this.globalEventDealer.draw(game);
     this.addNeutralDelegate(this.distantGlobalEvent?.revealedDelegate, game);
   }
 
@@ -151,18 +131,19 @@ export class Turmoil {
     return policy;
   }
 
-  public sendDelegateToParty(playerId: Delegate, partyName: PartyName, game: IGame, throwIfError = false): void {
+  public sendDelegateToParty(delegate: Delegate, partyName: PartyName, game: IGame, throwIfError = false): void {
     const party = this.getPartyByName(partyName);
-    if (this.delegateReserve.has(playerId)) {
-      this.delegateReserve.remove(playerId);
+    if (this.delegateReserve.has(delegate)) {
+      this.delegateReserve.remove(delegate);
     } else {
-      console.log(`${playerId}/${game.id} tried to get a delegate from an empty reserve.`);
+      const name = delegate === 'NEUTRAL' ? delegate : delegate.name;
+      console.log(`${name}/${game.id} tried to get a delegate from an empty reserve.`);
       if (throwIfError) {
         throw new Error('No available delegate');
       }
       return;
     }
-    party.sendDelegate(playerId, game);
+    party.sendDelegate(delegate, game);
     this.checkDominantParty();
   }
 
@@ -198,7 +179,7 @@ export class Turmoil {
    */
   public checkDominantParty(): void {
     // If there is a dominant party
-    const sortParties = [...this.parties].sort(
+    const sortParties = this.parties.toSorted(
       (p1, p2) => p2.delegates.size - p1.delegates.size,
     );
     const max = sortParties[0].delegates.size;
@@ -214,7 +195,7 @@ export class Turmoil {
    */
   // Function to get next dominant party taking into account the clockwise order
   private setNextPartyAsDominant(currentDominantParty: IParty) {
-    const sortParties = [...this.parties].sort(
+    const sortParties = this.parties.toSorted(
       (p1, p2) => p2.delegates.size - p1.delegates.size,
     );
     const max = sortParties[0].delegates.size;
@@ -246,11 +227,16 @@ export class Turmoil {
     });
   }
 
-  // Launch the turmoil phase
-  public endGeneration(game: IGame): void {
+  /**
+   * Run the turmoil phase.
+   *
+   * The global event may add deferred actions, which are resolved before the new government
+   * starts. `cb` is called once the new government is in place.
+   */
+  public runTurmoilPhase(game: IGame, cb: () => void = () => {}): void {
     // 1 - All player lose 1 TR
-    game.log('All players lose 1 TR.');
-    game.getPlayers().forEach((player) => {
+    game.log('All players lose 1:i:tr:.');
+    game.players.forEach((player) => {
       player.decreaseTerraformRating();
     });
 
@@ -258,21 +244,16 @@ export class Turmoil {
     if (this.currentGlobalEvent !== undefined) {
       const currentGlobalEvent: IGlobalEvent = this.currentGlobalEvent;
       game.log('Resolving global event ${0}', (b) => b.globalEvent(currentGlobalEvent));
-      // TODO(kberg): if current global event adds an action, all of the rest of this should wait.
-      currentGlobalEvent.resolve(game, this);
+      currentGlobalEvent.resolve(game);
     }
 
-    // WOW THIS BREAKS THINGS
-    //   this.startNewGovernment(game);
-    // }
-    // private startNewGovernment(game: IGame) {
-    //   if (game.deferredActions.length > 0) {
-    //     game.deferredActions.runAll(() => {
-    //       this.startNewGovernment(game);
-    //     });
-    //     return;
-    //   }
+    game.deferredActions.runAll(() => {
+      this.finishTurmoilPhase(game);
+      cb();
+    });
+  }
 
+  private finishTurmoilPhase(game: IGame): void {
     // 3 - New Government
 
     // 3.a - Ruling Policy change
@@ -294,8 +275,11 @@ export class Turmoil {
     // 4.b - Distant Event is now Coming Event
     this.comingGlobalEvent = this.distantGlobalEvent;
     // 4.c - Draw the new distant event and add neutral delegate
-    this.distantGlobalEvent = this.globalEventDealer.draw();
+    this.distantGlobalEvent = this.globalEventDealer.draw(game);
     this.addNeutralDelegate(this.distantGlobalEvent?.revealedDelegate, game);
+
+    // Behold The Emperor hook
+    game.beholdTheEmperor = false;
   }
 
   private addNeutralDelegate(partyName: PartyName | undefined, game: IGame) {
@@ -306,10 +290,13 @@ export class Turmoil {
   }
 
   private executeAlliedOnPolicyEnd(player: IPlayer | undefined): void {
-    if (player?.alliedParty) {
-      const {alliedParty} = player;
-      const alliedPolicy = player.game.turmoil?.getPartyByName(alliedParty.partyName)?.policies.find((p) => p.id === alliedParty.agenda.policyId);
-      alliedPolicy?.onPolicyEndForPlayer?.(player);
+    const alliedParty = player?.alliedParty;
+    if (alliedParty) {
+      const realPolicy = Turmoil.getTurmoil(player.game).getPartyByName(alliedParty.partyName);
+      const alliedPolicy = realPolicy.policies.find((p) => p.id === alliedParty.agenda.policyId);
+      if (alliedPolicy) {
+        alliedPolicy.onPolicyEndForPlayer?.(player);
+      }
     }
   }
 
@@ -320,13 +307,14 @@ export class Turmoil {
     this.rulingPolicy().onPolicyEnd?.(game);
 
     // Mars Frontier Alliance ends allied party policy
-    const alliedPlayer = game.getPlayers().find((p) => p.alliedParty !== undefined);
+    const alliedPlayer = game.players.find((p) => p.alliedParty !== undefined);
     this.executeAlliedOnPolicyEnd(alliedPlayer);
 
     // Behold the Emperor Hook prevents changing the ruling party.
     if (game.beholdTheEmperor !== true) {
       this.rulingParty = this.dominantParty;
     }
+    game.log('The ruling party is: ${0}', (b) => b.partyName(this.rulingParty.name));
 
     let newChairman = this.rulingParty.partyLeader || 'NEUTRAL';
     if (game.beholdTheEmperor === true && this.chairman !== undefined) {
@@ -367,13 +355,15 @@ export class Turmoil {
       const chairman = this.chairman;
       let steps = gainTR ? 1 : 0;
       // Tempest Consultancy Hook (gains an additional TR when they become chairman)
-      if (chairman.isCorporation(CardName.TEMPEST_CONSULTANCY)) steps += 1;
+      if (chairman.tableau.has(CardName.TEMPEST_CONSULTANCY)) {
+        steps += 1;
+      }
 
       // Raise TR
       chairman.defer(() => {
         if (steps > 0) {
           chairman.increaseTerraformRating(steps);
-          game.log('${0} is the new chairman and gains ${1} TR', (b) => b.player(chairman).number(steps));
+          game.log('${0} is the new chairman and gains ${1}:i:tr:', (b) => b.player(chairman).number(steps));
         } else {
           game.log('${0} is the new chairman', (b) => b.player(chairman));
         }
@@ -396,7 +386,7 @@ export class Turmoil {
       partiesToCheck = [...this.parties.slice(currentIndex + 1), ...this.parties.slice(0, currentIndex)];
     }
 
-    const sortParties = [...this.parties].sort(
+    const sortParties = this.parties.toSorted(
       (p1, p2) => p2.delegates.size - p1.delegates.size,
     );
     const first = sortParties[0].delegates.size;
@@ -405,7 +395,13 @@ export class Turmoil {
     return partiesOrdered.find((p) => p.delegates.size === first);
   }
 
-  private applyRulingBonus(game: IGame, alliedPlayer: IPlayer | undefined): void {
+  // Called either directly during generation change, or after asking chairperson player
+  // to choose an agenda.
+  public onAgendaSelected(game: IGame): void {
+    const rulingParty = this.rulingParty;
+
+    // Ruling bonus should be chosen between global or allied party if MFA is in play
+    const alliedPlayer = game.players.find((p) => p.alliedParty !== undefined);
     if (game.turmoil && alliedPlayer) {
       const currentDominantParty = game.turmoil.dominantParty;
       const secondDominantParty = this.findSecondDominantParty(currentDominantParty);
@@ -414,16 +410,6 @@ export class Turmoil {
         alliedPlayer.setAlliedParty(secondDominantParty);
       }
     }
-  }
-
-  // Called either directly during generation change, or after asking chairperson player
-  // to choose an agenda.
-  public onAgendaSelected(game: IGame): void {
-    const rulingParty = this.rulingParty;
-
-    // Ruling bonus should be chosen between global or allied party if MFA is in play
-    const alliedPlayer = game.getPlayers().find((p) => p.alliedParty !== undefined);
-    this.applyRulingBonus(game, alliedPlayer);
 
     // Resolve Ruling Bonus
     const bonusId = PoliticalAgendas.currentAgenda(this).bonusId;
@@ -456,9 +442,11 @@ export class Turmoil {
     policy.onPolicyStart?.(game);
   }
 
-  public getPlayerInfluence(player: IPlayer) {
+  public getInfluence(player: IPlayer) {
     let influence = 0;
-    if (this.chairman === player) influence++;
+    if (this.chairman === player) {
+      influence++;
+    }
 
     const dominantParty : IParty = this.dominantParty;
     const isPartyLeader = dominantParty.partyLeader === player;
@@ -466,9 +454,13 @@ export class Turmoil {
 
     if (isPartyLeader) {
       influence++;
-      if (delegateCount > 1) influence++; // at least 1 non-leader delegate
+      if (delegateCount > 1) {
+        influence++;
+      } // at least 1 non-leader delegate
     } else {
-      if (delegateCount > 0) influence++;
+      if (delegateCount > 0) {
+        influence++;
+      }
     }
 
     if (this.playersInfluenceBonus.has(player.id)) {
@@ -478,12 +470,9 @@ export class Turmoil {
       }
     }
 
-    player.tableau.forEach((card) => {
-      const bonus = card.getInfluenceBonus?.(player);
-      if (bonus !== undefined) {
-        influence += bonus;
-      }
-    });
+    for (const card of player.tableau) {
+      influence += card.getInfluenceBonus?.(player) ?? 0;
+    }
 
     return influence;
   }
@@ -500,29 +489,16 @@ export class Turmoil {
     }
   }
 
-  /** Return the number of delegates for `delegate` in the reserve. */
-  public getAvailableDelegateCount(delegate: Delegate): number {
-    return this.delegateReserve.get(delegate);
-  }
-
-  /** List the delegates present in the reserve */
-  public getPresentPlayersInReserve(): Array<Delegate> {
-    return Array.from(new Set(this.delegateReserve));
-  }
-
-  /** Return true if `player` has delegates in reserve. */
-  public hasDelegatesInReserve(player: Delegate): boolean {
-    return this.getAvailableDelegateCount(player) > 0;
-  }
-
   /**
    * End-game victory points for `player`.
    *
    * Players get 1 VP at the end of the game for each chairman and party leader they have.
    */
-  public getPlayerVictoryPoints(player: IPlayer): number {
+  public getVictoryPoints(player: IPlayer): number {
     let victory = 0;
-    if (this.chairman === player) victory++;
+    if (this.chairman === player) {
+      victory++;
+    }
     this.parties.forEach((party) => {
       if (party.partyLeader === player) {
         victory++;
@@ -532,11 +508,11 @@ export class Turmoil {
   }
 
   public getSendDelegateInput(player: IPlayer): SelectParty | undefined {
-    if (this.hasDelegatesInReserve(player)) {
+    if (this.delegateReserve.has(player)) {
       let sendDelegate;
       if (!this.usedFreeDelegateAction.has(player)) {
         sendDelegate = new SendDelegateToArea(player, 'Send a delegate in an area (from lobby)', {freeStandardAction: true});
-      } else if (player.isCorporation(CardName.INCITE) && player.canAfford(3)) {
+      } else if (player.tableau.has(CardName.INCITE) && player.canAfford(3)) {
         sendDelegate = new SendDelegateToArea(player, 'Send a delegate in an area (3 M€)', {cost: 3});
       } else if (player.canAfford(5)) {
         sendDelegate = new SendDelegateToArea(player, 'Send a delegate in an area (5 M€)', {cost: 5});
@@ -574,8 +550,8 @@ export class Turmoil {
     return result;
   }
 
-  public static deserialize(d: SerializedTurmoil, players: Array<IPlayer>): Turmoil {
-    const dealer = GlobalEventDealer.deserialize(d.globalEventDealer);
+  public static deserialize(d: SerializedTurmoil, players: ReadonlyArray<IPlayer>, random: Random): Turmoil {
+    const dealer = GlobalEventDealer.deserialize(d.globalEventDealer, random);
     const chairman = deserializeDelegateOrUndefined(d.chairman, players);
     const turmoil = new Turmoil(d.rulingParty, chairman || 'NEUTRAL', d.dominantParty, dealer);
 
@@ -603,7 +579,7 @@ export class Turmoil {
       tp.partyLeader = deserializeDelegateOrUndefined(sp.partyLeader, players);
     });
 
-    turmoil.playersInfluenceBonus = new Map<string, number>(d.playersInfluenceBonus);
+    turmoil.playersInfluenceBonus = new Map(d.playersInfluenceBonus);
 
     if (d.distantGlobalEvent) {
       turmoil.distantGlobalEvent = getGlobalEventByName(d.distantGlobalEvent);
@@ -630,7 +606,7 @@ function serializeDelegateOrUndefined(delegate: Delegate | undefined): Serialize
   return serializeDelegate(delegate);
 }
 
-function deserializePlayerId(playerId: PlayerId, players: Array<IPlayer>): IPlayer {
+function deserializePlayerId(playerId: PlayerId, players: ReadonlyArray<IPlayer>): IPlayer {
   const player = players.find((p) => p.id === playerId);
   if (player === undefined) {
     throw new Error('Delegate not found');
@@ -638,14 +614,14 @@ function deserializePlayerId(playerId: PlayerId, players: Array<IPlayer>): IPlay
   return player;
 }
 
-function deserializeDelegate(serializedDelegate: SerializedDelegate, players: Array<IPlayer>): Delegate {
+function deserializeDelegate(serializedDelegate: SerializedDelegate, players: ReadonlyArray<IPlayer>): Delegate {
   if (serializedDelegate === 'NEUTRAL') {
     return 'NEUTRAL';
   }
   return deserializePlayerId(serializedDelegate, players);
 }
 
-function deserializeDelegateOrUndefined(serializedDelegate: SerializedDelegate | undefined, players: Array<IPlayer>): Delegate | undefined {
+function deserializeDelegateOrUndefined(serializedDelegate: SerializedDelegate | undefined, players: ReadonlyArray<IPlayer>): Delegate | undefined {
   if (serializedDelegate === undefined) {
     return undefined;
   }

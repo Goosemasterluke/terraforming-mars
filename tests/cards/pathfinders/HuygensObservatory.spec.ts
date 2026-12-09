@@ -7,10 +7,11 @@ import {OrOptions} from '../../../src/server/inputs/OrOptions';
 import {ColonyName} from '../../../src/common/colonies/ColonyName';
 import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {toName} from '../../../src/common/utils/utils';
 import {Units} from '../../../src/common/Units';
 import {IColony} from '../../../src/server/colonies/IColony';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('HuygensObservatory', () => {
   let card: HuygensObservatory;
@@ -23,7 +24,7 @@ describe('HuygensObservatory', () => {
     // By choosing 2 players I don't have to pay attention to the first action which
     // removes a colony tile.
     [game, player/* , player2*/] = testGame(2, {
-      coloniesExtension: true,
+      expansions: {colonies: true},
       customColoniesList: [
         ColonyName.GANYMEDE,
         ColonyName.TRITON,
@@ -68,7 +69,7 @@ describe('HuygensObservatory', () => {
   it('Cannot play, cannot trade', () => {
     for (const colony of player.game.colonies) {
       expect(card.canPlay(player)).is.true;
-      colony.visitor = player.id;
+      colony.visitors = [player.id];
     }
 
     expect(card.canPlay(player)).is.false;
@@ -80,12 +81,12 @@ describe('HuygensObservatory', () => {
   });
 
   it('play, simple case (place colony, trade with it)', () => {
-    expect(player.getTerraformRating()).eq(20);
+    expect(player.terraformRating).eq(20);
     const action = card.play(player);
 
     cast(action, undefined);
     expect(player.production.asUnits()).deep.eq(Units.EMPTY);
-    expect(player.getTerraformRating()).eq(21);
+    expect(player.terraformRating).eq(21);
 
     runAllActions(game);
 
@@ -98,7 +99,7 @@ describe('HuygensObservatory', () => {
 
     expect(player.production.asUnits()).deep.eq(Units.of({plants: 1}));
     expect(player.stock.asUnits()).deep.eq(Units.EMPTY);
-    expect(ganymede.visitor).is.undefined;
+    expect(ganymede.visitors).is.empty;
 
     runAllActions(game);
 
@@ -108,7 +109,7 @@ describe('HuygensObservatory', () => {
 
     expect(tradeDestination.title).eq('Select colony tile to trade with for free');
     tradeDestination.cb(ganymede);
-    expect(ganymede.visitor).eq(player.id);
+    expect(ganymede.visitors).deep.eq([player.id]);
 
     expect(player.production.asUnits()).deep.eq(Units.of({plants: 1}));
     expect(player.stock.asUnits()).deep.eq(Units.of({plants: 1}));
@@ -150,7 +151,7 @@ describe('HuygensObservatory', () => {
     expect(tradeDestination.colonies).has.length(5);
 
     tradeDestination.cb(ganymede);
-    expect(ganymede.visitor).eq(player.id);
+    expect(ganymede.visitors).deep.eq([player.id]);
 
     expect(player.production.asUnits()).deep.eq(Units.EMPTY);
     expect(player.stock.asUnits()).deep.eq(Units.of({plants: 1}));
@@ -158,7 +159,7 @@ describe('HuygensObservatory', () => {
 
   it('play, only trade fleet is on a colony', () => {
     ganymede.trade(player);
-    expect(ganymede.visitor).eq(player.id);
+    expect(ganymede.visitors).deep.eq([player.id]);
 
     const action = card.play(player);
 
@@ -169,7 +170,7 @@ describe('HuygensObservatory', () => {
     const selectColony = cast(player.popWaitingFor(), SelectColony);
     selectColony.cb(ganymede);
 
-    expect(ganymede.visitor).eq(player.id);
+    expect(ganymede.visitors).deep.eq([player.id]);
 
     runAllActions(game);
 
@@ -179,7 +180,7 @@ describe('HuygensObservatory', () => {
 
     expect(recallTradeFleet.title).eq('Select a colony tile to recall a trade fleet from');
     recallTradeFleet.cb(ganymede);
-    expect(ganymede.visitor).eq(undefined);
+    expect(ganymede.visitors).is.empty;
 
     runAllActions(game);
 
@@ -192,7 +193,7 @@ describe('HuygensObservatory', () => {
 
   it('play, trade fleet on colony or home', () => {
     ganymede.trade(player);
-    expect(ganymede.visitor).eq(player.id);
+    expect(ganymede.visitors).deep.eq([player.id]);
     player.colonies.increaseFleetSize();
 
     const action = card.play(player);
@@ -204,7 +205,7 @@ describe('HuygensObservatory', () => {
     const selectColony = cast(player.popWaitingFor(), SelectColony);
     selectColony.cb(ganymede);
 
-    expect(ganymede.visitor).eq(player.id);
+    expect(ganymede.visitors).deep.eq([player.id]);
 
     runAllActions(game);
 
@@ -220,5 +221,23 @@ describe('HuygensObservatory', () => {
     // Ignored. We know this is the "use an existing unused trade fleet"
     cast(chooseTradeFleet.options[1], SelectOption);
     runAllActions(game);
+  });
+
+  it('play, both trade fleets are on the same colony', () => {
+    player.colonies.increaseFleetSize();
+    ganymede.trade(player);
+    ganymede.trade(player);
+    expect(ganymede.visitors).deep.eq([player.id, player.id]);
+
+    card.play(player);
+    runAllActions(game);
+    cast(player.popWaitingFor(), SelectColony).cb(ganymede);
+    runAllActions(game);
+
+    const recallTradeFleet = cast(player.popWaitingFor(), SelectColony);
+    recallTradeFleet.cb(ganymede);
+
+    expect(ganymede.visitors).deep.eq([player.id]);
+    expect(player.colonies.usedTradeFleets).eq(1);
   });
 });

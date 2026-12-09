@@ -1,16 +1,17 @@
 import {expect} from 'chai';
-import {cast, churn} from '../../TestingUtils';
+import {churn} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {CopernicusTower} from '../../../src/server/cards/moon/CopernicusTower';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
 import {testGame} from '../../TestGame';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('CopernicusTower', () => {
   let player: TestPlayer;
   let card: CopernicusTower;
 
   beforeEach(() => {
-    [/* game */, player] = testGame(1, {moonExpansion: true});
+    [/* game */, player] = testGame(1, {expansions: {moon: true}});
     card = new CopernicusTower();
   });
 
@@ -19,10 +20,10 @@ describe('CopernicusTower', () => {
     player.megaCredits = card.cost;
 
     player.production.override({titanium: 2});
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     player.production.override({titanium: 1});
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
   });
 
   it('act', () => {
@@ -39,10 +40,10 @@ describe('CopernicusTower', () => {
 
     // The first option decreases resource count by 1 and raise the TR 1 step.
     input = cast(churn(card.action(player), player), OrOptions);
-    expect(player.getTerraformRating()).eq(14);
+    expect(player.terraformRating).eq(14);
     churn(() => input.options[0].cb(), player);
     expect(card.resourceCount).eq(1);
-    expect(player.getTerraformRating()).eq(15);
+    expect(player.terraformRating).eq(15);
   });
 
   it('victory points', () => {

@@ -1,14 +1,14 @@
 import {expect} from 'chai';
-import {CardType} from '../../../src/common/cards/CardType';
 import {IPreludeCard} from '../../../src/server/cards/prelude/IPreludeCard';
 import {Karen} from '../../../src/server/cards/ceos/Karen';
 import {GalileanMining} from '../../../src/server/cards/prelude/GalileanMining';
 import {IGame} from '../../../src/server/IGame';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
-import {cast, forceGenerationEnd, runAllActions} from '../../TestingUtils';
+import {forceGenerationEnd, runAllActions} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
 import {CardName} from '../../../src/common/cards/CardName';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('Karen', () => {
   let card: Karen;
@@ -17,7 +17,7 @@ describe('Karen', () => {
 
   beforeEach(() => {
     card = new Karen();
-    [game, player] = testGame(2, {preludeExtension: true});
+    [game, player] = testGame(2, {expansions: {prelude: true}});
 
     // This ensures that preludes which cost MC are affordable.
     player.megaCredits = 20;
@@ -32,7 +32,7 @@ describe('Karen', () => {
     expect(selectCard.cards).has.length(1);
 
     selectCard.cb([selectCard.cards[0]]);
-    expect(player.playedCards.filter((card) => card.type === CardType.PRELUDE)).has.length(1);
+    expect(player.playedCards.preludes()).has.length(1);
   });
 
   it('Takes action in Generation 4', () => {
@@ -45,7 +45,7 @@ describe('Karen', () => {
     expect(selectCard.cards).has.length(4);
 
     selectCard.cb([selectCard.cards[0]]);
-    expect(player.playedCards.filter((card) => card.type === CardType.PRELUDE)).has.length(1);
+    expect(player.playedCards.preludes()).has.length(1);
   });
 
   it('Unplayable prelude', () => {

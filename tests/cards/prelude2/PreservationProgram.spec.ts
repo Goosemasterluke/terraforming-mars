@@ -14,12 +14,12 @@ describe('PreservationProgram', () => {
 
   beforeEach(() => {
     card = new PreservationProgram();
-    [game, player] = testGame(2, {turmoilExtension: true});
+    [game, player] = testGame(2, {expansions: {turmoil: true}});
   });
 
   it('play', () => {
     card.play(player);
-    expect(player.getTerraformRating()).eq(25);
+    expect(player.terraformRating).eq(25);
   });
 
   it('Blocks first TR of each generation', () => {
@@ -28,24 +28,24 @@ describe('PreservationProgram', () => {
 
     game.phase = Phase.ACTION;
 
-    expect(player.getTerraformRating()).eq(25);
+    expect(player.terraformRating).eq(25);
 
     player.increaseTerraformRating();
-    expect(player.getTerraformRating()).eq(25);
+    expect(player.terraformRating).eq(25);
 
     player.increaseTerraformRating();
-    expect(player.getTerraformRating()).eq(26);
+    expect(player.terraformRating).eq(26);
 
     player.increaseTerraformRating();
-    expect(player.getTerraformRating()).eq(27);
+    expect(player.terraformRating).eq(27);
 
     forceGenerationEnd(game);
 
     player.increaseTerraformRating();
-    expect(player.getTerraformRating()).eq(27);
+    expect(player.terraformRating).eq(27);
 
     player.increaseTerraformRating();
-    expect(player.getTerraformRating()).eq(28);
+    expect(player.terraformRating).eq(28);
   });
 
   it('Allows multi TR to go partially through', () => {
@@ -54,10 +54,10 @@ describe('PreservationProgram', () => {
 
     game.phase = Phase.ACTION;
 
-    expect(player.getTerraformRating()).eq(25);
+    expect(player.terraformRating).eq(25);
 
     player.increaseTerraformRating(3);
-    expect(player.getTerraformRating()).eq(27);
+    expect(player.terraformRating).eq(27);
   });
 
   it('Compatible with Reds', () => {
@@ -70,5 +70,29 @@ describe('PreservationProgram', () => {
       return player.canPlay(bigAsteroid);
     };
     testRedsCosts(cb, player, bigAsteroid.cost, 3);
+  });
+
+  it('only grants 4 TR when played during action phase', () => {
+    game.phase = Phase.ACTION;
+    card.play(player);
+
+    expect(player.terraformRating).eq(24);
+    expect(player.preservationProgram).is.false;
+  });
+
+  it('grants full 5 TR when played during action phase, after an earlier TR gain that generation', () => {
+    game.phase = Phase.ACTION;
+
+    player.increaseTerraformRating();
+    expect(player.terraformRating).eq(21);
+
+    card.play(player);
+
+    expect(player.terraformRating).eq(26);
+    expect(player.preservationProgram).is.false;
+  });
+
+  it('Reds pay for the TR when this card is played', () => {
+    testRedsCosts(() => player.canPlay(card), player, 0, 15);
   });
 });

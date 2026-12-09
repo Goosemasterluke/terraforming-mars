@@ -4,9 +4,10 @@ import {LandClaim} from '../../../src/server/cards/base/LandClaim';
 import * as constants from '../../../src/common/constants';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {SpaceName} from '../../../src/common/boards/SpaceName';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {testGame} from '../../TestGame';
 import {AresHandler} from '../../../src/server/ares/AresHandler';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('LandClaim', () => {
   it('Should play', () => {
@@ -28,7 +29,8 @@ describe('LandClaim', () => {
   });
 
   it('can claim hazard spaces', () => {
-    const [game, player] = testGame(1, {aresExtension: true, pathfindersExpansion: true});
+    // aresHazards is only here because the old test had it.
+    const [game, player] = testGame(1, {expansions: {ares: true, pathfinders: true}, aresHazards: true});
     const hazardSpace = game.board.spaces.filter(AresHandler.hasHazardTile)[0];
     const landClaim = new LandClaim();
     player.playCard(landClaim);

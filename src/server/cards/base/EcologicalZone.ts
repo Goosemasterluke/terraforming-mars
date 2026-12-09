@@ -13,6 +13,7 @@ import {CardMetadata} from '../../../common/cards/CardMetadata';
 import {CardRenderer} from '../render/CardRenderer';
 import {Phase} from '../../../common/Phase';
 import {Board} from '../../boards/Board';
+import {ICard} from '../ICard';
 
 export class EcologicalZone extends Card implements IProjectCard {
   constructor(
@@ -20,16 +21,15 @@ export class EcologicalZone extends Card implements IProjectCard {
     cost = 12,
     adjacencyBonus: AdjacencyBonus | undefined = undefined,
     metadata: CardMetadata = {
-      description: {
-        text: 'Requires that YOU have a greenery tile. Place this tile adjacent to ANY greenery.',
-        align: 'left',
-      },
       cardNumber: '128',
       renderData: CardRenderer.builder((b) => {
         b.effect('When you play an animal or plant tag INCLUDING THESE, add an animal to this card.', (eb) => {
           eb.tag(Tag.ANIMAL).slash().tag(Tag.PLANT).startEffect.resource(CardResource.ANIMAL);
         }).br;
-        b.vpText('1 VP per 2 animals on this card.').tile(TileType.ECOLOGICAL_ZONE, true).asterix();
+        b.plainText('Requires that YOU have a greenery tile. Place this tile adjacent to ANY greenery.', true);
+        b.tile(TileType.ECOLOGICAL_ZONE, true).asterix();
+        b.br;
+        b.vpText('1 VP per 2 animals on this card.');
       }),
     },
   ) {
@@ -54,13 +54,18 @@ export class EcologicalZone extends Card implements IProjectCard {
   public override bespokeCanPlay(player: IPlayer, canAffordOptions: CanAffordOptions): boolean {
     return this.getAvailableSpaces(player, canAffordOptions).length > 0;
   }
-  public onCardPlayed(player: IPlayer, card: IProjectCard): void {
+  public onCardPlayed(player: IPlayer, card: ICard): void {
     const qty = player.tags.cardTagCount(card, [Tag.ANIMAL, Tag.PLANT]);
     player.addResourceTo(this, {qty, log: true});
   }
+  public onNonCardTagAdded(player: IPlayer, tag: Tag): void {
+    if (tag === Tag.PLANT) {
+      player.addResourceTo(this, {qty: 1, log: true});
+    }
+  }
   public override bespokePlay(player: IPlayer) {
     // Get one extra animal from EcoExperts if played during prelude while having just played EcoExperts
-    if (player.game.phase === Phase.PRELUDES && player.playedCards.length > 0 && player.playedCards[player.playedCards.length-1].name === CardName.ECOLOGY_EXPERTS) {
+    if (player.game.phase === Phase.PRELUDES && player.playedCards.last()?.name === CardName.ECOLOGY_EXPERTS) {
       player.addResourceTo(this, {qty: 1, log: true});
     }
 

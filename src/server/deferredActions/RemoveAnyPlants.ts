@@ -21,7 +21,7 @@ export class RemoveAnyPlants extends DeferredAction {
     let qtyToRemove = Math.min(target.plants, this.count);
 
     // Botanical Experience hook.
-    if (target.cardIsInEffect(CardName.BOTANICAL_EXPERIENCE)) {
+    if (target.tableau.has(CardName.BOTANICAL_EXPERIENCE)) {
       qtyToRemove = Math.ceil(qtyToRemove / 2);
     }
 
@@ -44,30 +44,24 @@ export class RemoveAnyPlants extends DeferredAction {
     const removalOptions: Array<SelectOption> = [];
 
     if (game.isSoloMode()) {
-      const option = new SelectOption(
-        'Remove plants from the neutral oppponent', {
-          buttonLabel: 'Remove plants',
-        })
-        .andThen(() => {
+      const option = player.resolveNeutralPlayerAttack('Remove plants from the neutral opponent', {
+        buttonLabel: 'Remove plants',
+        onAttack: () => {
           game.someoneHasRemovedOtherPlayersPlants = true;
-          player.resolveInsuranceInSoloGame();
-          return undefined;
-        });
-      removalOptions.push(option);
-
-      // Shortcut. Only provide the opportunity  if the player is playing Mons Insurance.
-      if (game.monsInsuranceOwner !== player.id) {
-        option.cb(undefined);
+        },
+      });
+      if (option === undefined) {
         return undefined;
       }
+      removalOptions.push(option);
     }
 
-    const candidates = player.getOpponents().filter((p) => !p.plantsAreProtected() && p.plants > 0);
+    const candidates = player.opponents.filter((p) => !p.plantsAreProtected() && p.plants > 0);
     removalOptions.push(...candidates.map((target) => {
       let qtyToRemove = Math.min(target.plants, this.count);
 
       // Botanical Experience hook.
-      if (target.cardIsInEffect(CardName.BOTANICAL_EXPERIENCE)) {
+      if (target.tableau.has(CardName.BOTANICAL_EXPERIENCE)) {
         qtyToRemove = Math.ceil(qtyToRemove / 2);
       }
 
@@ -78,13 +72,13 @@ export class RemoveAnyPlants extends DeferredAction {
           .getMessage();
 
       return new SelectOption(
-        message, {
-          buttonLabel: 'Remove plants',
-          warnings: (target === player) ? ['removeOwnPlants'] : undefined,
-        }).andThen(() => {
-        target.attack(player, Resource.PLANTS, qtyToRemove, {log: true});
-        return undefined;
-      });
+        message,
+        'Remove plants',
+        (target === player) ? ['removeOwnPlants'] : undefined)
+        .andThen(() => {
+          target.attack(player, Resource.PLANTS, qtyToRemove, {log: true});
+          return undefined;
+        });
     }));
 
     removalOptions.push(new SelectOption('Skip removing plants').andThen(() => {

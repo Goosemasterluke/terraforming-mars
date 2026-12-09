@@ -5,8 +5,9 @@ import {Miranda} from '../../src/server/colonies/Miranda';
 import {AddResourcesToCard} from '../../src/server/deferredActions/AddResourcesToCard';
 import {IGame} from '../../src/server/IGame';
 import {TestPlayer} from '../TestPlayer';
-import {cast, runAllActions} from '../TestingUtils';
+import {runAllActions} from '../TestingUtils';
 import {testGame} from '../TestGame';
+import {cast} from '@/common/utils/utils';
 
 describe('Miranda', () => {
   let miranda: Miranda;
@@ -18,7 +19,7 @@ describe('Miranda', () => {
   beforeEach(() => {
     miranda = new Miranda();
     pets = new Pets();
-    [game, player, player2] = testGame(2, {coloniesExtension: true});
+    [game, player, player2] = testGame(2, {expansions: {colonies: true}});
     game.colonies.push(miranda);
   });
 

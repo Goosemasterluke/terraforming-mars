@@ -2,10 +2,11 @@ import {expect} from 'chai';
 import {SpacePort} from '../../../src/server/cards/colonies/SpacePort';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {Resource} from '../../../src/common/Resource';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {testGame} from '../../TestGame';
 import {TestPlayer} from '../../TestPlayer';
 import {ColonyName} from '../../../src/common/colonies/ColonyName';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('SpacePort', () => {
   let card: SpacePort;
@@ -13,7 +14,7 @@ describe('SpacePort', () => {
 
   beforeEach(() => {
     card = new SpacePort();
-    [/* game */, player] = testGame(2, {coloniesExtension: true, customColoniesList: [
+    [/* game */, player] = testGame(2, {expansions: {colonies: true}, customColoniesList: [
       ColonyName.CERES,
       ColonyName.CALLISTO,
       ColonyName.ENCELADUS,

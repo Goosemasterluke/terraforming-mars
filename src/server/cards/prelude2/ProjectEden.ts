@@ -30,7 +30,7 @@ export class ProjectEden extends PreludeCard {
   public override bespokeCanPlay(player: IPlayer): boolean {
     if (player.cardsInHand.length >= 3 && player.canAfford({cost: 0, tr: {oceans: 1, oxygen: 1}})) {
       if (!player.game.canAddOcean()) {
-        this.warnings.add('maxoceans');
+        this.addWarning('maxoceans');
       }
       return true;
     }
@@ -41,7 +41,7 @@ export class ProjectEden extends PreludeCard {
   private selectNextAction(player: IPlayer): void {
     const options: Array<SelectOption> = [];
 
-    if (!player.game.canAddOcean()) {
+    if (!player.game.canAddOcean() && !player.playedCards.has(CardName.WHALES)) {
       this.selected.push('ocean');
     }
     if (!this.selected.includes('ocean')) {

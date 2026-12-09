@@ -1,24 +1,27 @@
 <template>
   <div class="card-tags">
     <template v-if="tags.length <= 4">
-      <CardTag v-for="(cardTag, index) in tags" :key="index" :index="index" :type="cardTag"/>
+      <CardTag v-for="(cardTag, index) in tags" :key="index" :index="index" :type="cardTag" />
     </template>
     <template v-else>
-      <CardTag :key="0" :index="0" type="asterisk"/>
+      <CardTag :key="0" :index="0" type="asterisk" />
     </template>
   </div>
 </template>
 
 <script lang="ts">
 
-import Vue from 'vue';
+import {defineComponent} from 'vue';
 import CardTag from '@/client/components/card/CardTag.vue';
 import {Tag} from '@/common/cards/Tag';
 
-export default Vue.extend({
+export default defineComponent({
   name: 'CardTags',
   props: {
-    tags: Array as () => Array<Tag>,
+    tags: {
+      type: Array as () => Array<Tag>,
+      required: true,
+    },
   },
   components: {
     CardTag,

@@ -2,11 +2,28 @@ import {Tag} from '@/common/cards/Tag';
 import {CardType} from '@/common/cards/CardType';
 import {GameModule, GAME_MODULES} from '@/common/cards/GameModule';
 import {SearchIndex} from '@/client/components/cardlist/SearchIndex';
+import {CardResource} from '@/common/CardResource';
 
 export type TypeOption = CardType | 'colonyTiles' | 'globalEvents' | 'milestones' | 'awards' | 'agendas';
-type TagOption = Tag | 'none';
+export type TagOption = Tag | 'none';
+export type ResourceOption = CardResource | 'none';
 
-const MODULE_ABBREVIATIONS: Record<GameModule, string> = {
+export type CardListModel = {
+  filterText: string,
+  expansions: Record<GameModule, boolean>,
+  types: Record<TypeOption, boolean>,
+  tags: Record<TagOption, boolean>,
+  resources: Record<ResourceOption, boolean>,
+  searchIndex: SearchIndex,
+  namesOnly: boolean,
+  showAdvanced: boolean;
+  sortOrder: 'a' | '1';
+  showMetadata: boolean;
+  tallCards: boolean;
+  vps: number; // 0: all, 1: VPs, 2: no vps
+}
+
+const MODULE_ABBREVIATIONS = {
   base: 'b',
   corpera: 'c',
   prelude: 'p',
@@ -22,9 +39,10 @@ const MODULE_ABBREVIATIONS: Record<GameModule, string> = {
   ceo: 'l', // ceo abbreviation is 'l' for leader, since 'c' and 'C' are already taken
   starwars: 'w',
   underworld: 'u',
-};
+  deltaProject: 'd',
+} satisfies Record<GameModule, string>;
 
-const TYPE_ABBREVIATIONS: Record<TypeOption, string> = {
+const TYPE_ABBREVIATIONS = {
   [CardType.EVENT]: 'r',
   [CardType.ACTIVE]: 'b',
   [CardType.AUTOMATED]: 'g',
@@ -39,9 +57,9 @@ const TYPE_ABBREVIATIONS: Record<TypeOption, string> = {
   milestones: 'm',
   awards: 'a',
   agendas: 't',
-};
+} satisfies Record<TypeOption, string>;
 
-const TAG_ABBREVIATIONS: Record<TagOption, string> = {
+const TAG_ABBREVIATIONS = {
   [Tag.BUILDING]: '0',
   [Tag.SPACE]: '1',
   [Tag.SCIENCE]: '2',
@@ -60,19 +78,7 @@ const TAG_ABBREVIATIONS: Record<TagOption, string> = {
   [Tag.CLONE]: 'f',
   none: 'g',
   [Tag.CRIME]: 'h',
-};
-
-export type CardListModel = {
-  filterText: string,
-  expansions: Record<GameModule, boolean>,
-  types: Record<TypeOption, boolean>,
-  tags: Record<TagOption, boolean>,
-  searchIndex: SearchIndex,
-  namesOnly: boolean,
-  showAdvanced: boolean;
-  sortOrder: 'a' | '1';
-  showMetadata: boolean;
-}
+} satisfies Record<TagOption, string>;
 
 export function hashToModel(windowLocationHash: string): CardListModel {
   const model: CardListModel = {
@@ -93,6 +99,7 @@ export function hashToModel(windowLocationHash: string): CardListModel {
       ceo: true,
       starwars: true,
       underworld: true,
+      deltaProject: true,
     },
     types: {
       event: true,
@@ -130,11 +137,42 @@ export function hashToModel(windowLocationHash: string): CardListModel {
       clone: true,
       none: true,
     },
+    resources: {
+      none: true,
+      [CardResource.ANIMAL]: true,
+      [CardResource.MICROBE]: true,
+      [CardResource.FIGHTER]: true,
+      [CardResource.SCIENCE]: true,
+      [CardResource.FLOATER]: true,
+      [CardResource.ASTEROID]: true,
+      [CardResource.CAMP]: true,
+      [CardResource.PRESERVATION]: true,
+      [CardResource.DIRECTOR]: true,
+      [CardResource.DISEASE]: true,
+      [CardResource.GRAPHENE]: true,
+      [CardResource.HYDROELECTRIC_RESOURCE]: true,
+      [CardResource.RESOURCE_CUBE]: true,
+      [CardResource.DATA]: true,
+      [CardResource.SYNDICATE_FLEET]: true,
+      [CardResource.VENUSIAN_HABITAT]: true,
+      [CardResource.SPECIALIZED_ROBOT]: true,
+      [CardResource.SEED]: true,
+      [CardResource.AGENDA]: true,
+      [CardResource.ORBITAL]: true,
+      [CardResource.CLONE_TROOPER]: true,
+      [CardResource.TOOL]: true,
+      [CardResource.WARE]: true,
+      [CardResource.JOURNALISM]: true,
+      [CardResource.ACTIVIST]: true,
+      [CardResource.SUPPLY_CHAIN]: true,
+    },
     searchIndex: SearchIndex.create(),
     namesOnly: true,
     showAdvanced: false,
+    vps: 0,
     sortOrder: 'a',
     showMetadata: true,
+    tallCards: false,
   };
   if (windowLocationHash.length > 1) {
     const hash = decodeURIComponent(windowLocationHash).slice(1);
@@ -212,7 +250,7 @@ function encodeMetadata(model: CardListModel) {
 }
 
 export function modelToHash(model: CardListModel) {
-  const parts: any = {};
+  const parts: Record<string, string | undefined> = {};
 
   parts.m = encode(model.expansions, MODULE_ABBREVIATIONS);
   parts.t = encode(model.types, TYPE_ABBREVIATIONS);

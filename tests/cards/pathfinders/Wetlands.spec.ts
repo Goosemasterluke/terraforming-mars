@@ -3,7 +3,7 @@ import {Wetlands} from '../../../src/server/cards/pathfinders/Wetlands';
 import {expect} from 'chai';
 import {TileType} from '../../../src/common/TileType';
 import {SpaceType} from '../../../src/common/boards/SpaceType';
-import {addCity, addGreenery, addOcean, cast, fakeCard, runAllActions, setOxygenLevel, setTemperature, testRedsCosts} from '../../TestingUtils';
+import {addCity, addGreenery, addOcean, fakeCard, runAllActions, setOxygenLevel, setTemperature, testRedsCosts} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {EmptyBoard} from '../../testing/EmptyBoard';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
@@ -11,6 +11,7 @@ import {MAX_OXYGEN_LEVEL, MAX_TEMPERATURE} from '../../../src/common/constants';
 import {CardName} from '../../../src/common/cards/CardName';
 import {testGame} from '../../TestGame';
 import {toID} from '../../../src/common/utils/utils';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('Wetlands', () => {
   let card: Wetlands;
@@ -20,7 +21,7 @@ describe('Wetlands', () => {
 
   beforeEach(() => {
     card = new Wetlands();
-    [game, player, player2] = testGame( 2, {pathfindersExpansion: true});
+    [game, player, player2] = testGame( 2, {expansions: {pathfinders: true}});
     game.board = EmptyBoard.newInstance();
     game.board.getSpaceOrThrow('15').spaceType = SpaceType.OCEAN;
     game.board.getSpaceOrThrow('16').spaceType = SpaceType.OCEAN;
@@ -45,7 +46,7 @@ describe('Wetlands', () => {
     expect(card.availableSpaces(player).map(toID)).deep.eq(['09', '23']);
 
     player.plants = 3;
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
   });
 
   // Same test as above, with Red City in the way
@@ -97,7 +98,7 @@ describe('Wetlands', () => {
     expect(card.canPlay(player)).is.true;
     expect(card.availableSpaces(player).map(toID)).deep.eq(['09', '23']);
 
-    expect(player.getTerraformRating()).eq(20);
+    expect(player.terraformRating).eq(20);
 
     const action = card.play(player);
     expect(player.plants).eq(3);
@@ -113,7 +114,7 @@ describe('Wetlands', () => {
     runAllActions(game);
 
     expect(game.getOxygenLevel()).eq(1);
-    expect(player.getTerraformRating()).eq(22);
+    expect(player.terraformRating).eq(22);
   });
 
   it('Wetlands does not count toward global parameters', () => {
@@ -183,7 +184,7 @@ describe('Wetlands', () => {
   });
 
   it('canPlay when Reds are in power', () => {
-    const [/* game */, player] = testGame(2, {turmoilExtension: true});
+    const [/* game */, player] = testGame(2, {expansions: {turmoil: true}});
 
     // Card requirements
     player.plants = 4;

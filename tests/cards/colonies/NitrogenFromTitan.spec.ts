@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {cast} from '../../TestingUtils';
+import {cast} from '@/common/utils/utils';
 import {JovianLanterns} from '../../../src/server/cards/colonies/JovianLanterns';
 import {NitrogenFromTitan} from '../../../src/server/cards/colonies/NitrogenFromTitan';
 import {TitanFloatingLaunchPad} from '../../../src/server/cards/colonies/TitanFloatingLaunchPad';
@@ -8,6 +8,7 @@ import {IGame} from '../../../src/server/IGame';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
+import {runAllActions} from '@tests/TestingUtils';
 
 describe('NitrogenFromTitan', () => {
   let card: NitrogenFromTitan;
@@ -20,11 +21,11 @@ describe('NitrogenFromTitan', () => {
   });
 
   it('Can play without floaters', () => {
-    const tr = player.getTerraformRating();
+    const tr = player.terraformRating;
     card.play(player);
-    expect(player.getTerraformRating()).to.eq(tr + 2);
-    const input = game.deferredActions.peek()!.execute();
-    expect(input).is.undefined;
+    expect(player.terraformRating).to.eq(tr + 2);
+    runAllActions(game);
+    cast(player.popWaitingFor(), undefined);
   });
 
   it('Can play with single Jovian floater card', () => {

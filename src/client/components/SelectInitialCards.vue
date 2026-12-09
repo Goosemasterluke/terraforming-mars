@@ -1,37 +1,36 @@
 <template>
   <div class="select-initial-cards">
-    <confirm-dialog
+    <ConfirmDialog
       message="Continue without buying any project cards?"
       ref="confirmation"
-      v-on:accept="confirmSelection" />
-    <SelectCard :playerView="playerView" :playerinput="corpCardOption" :showtitle="true" :onsave="noop" v-on:cardschanged="corporationChanged" />
-    <div v-if="playerCanChooseAridor" class="player_home_colony_cont">
+      @accept="confirmSelection" />
+    <SelectCard :playerView="playerView" :playerinput="corpCardOption" :showtitle="true" :onsave="noop" @cardschanged="corporationChanged" />
+    <div v-if="playerCanChooseAridor" class="player-home-colony-cont">
       <div v-i18n>These are the colony tiles Aridor may choose from:</div>
       <div class="discarded-colonies-for-aridor">
-        <div class="player_home_colony small_colony" v-for="colonyName in playerView.game.discardedColonies" :key="colonyName">
-          <colony :colony="getColony(colonyName)" :active="getColony(colonyName).isActive"></colony>
+        <div class="player-home-colony small-colony" v-for="colonyName in playerView.game.discardedColonies" :key="colonyName">
+          <Colony :colony="getColony(colonyName)" :active="getColony(colonyName).isActive" />
         </div>
       </div>
     </div>
-    <SelectCard v-if="hasPrelude" :playerView="playerView" :playerinput="preludeCardOption" :onsave="noop" :showtitle="true" v-on:cardschanged="preludesChanged" />
-    <SelectCard v-if="hasCeo" :playerView="playerView" :playerinput="ceoCardOption" :onsave="noop" :showtitle="true" v-on:cardschanged="ceosChanged" />
-    <SelectCard :playerView="playerView" :playerinput="projectCardOption" :onsave="noop" :showtitle="true" v-on:cardschanged="cardsChanged" />
-    <template v-if="this.selectedCorporations.length === 1">
-      <div><span v-i18n>Starting Megacredits:</span> <div class="megacredits">{{getStartingMegacredits()}}</div></div>
-      <div v-if="hasPrelude"><span v-i18n>After Preludes:</span> <div class="megacredits">{{getStartingMegacredits() + getAfterPreludes()}}</div></div>
+    <SelectCard v-if="hasPrelude" :playerView="playerView" :playerinput="preludeCardOption" :onsave="noop" :showtitle="true" @cardschanged="preludesChanged" />
+    <SelectCard v-if="hasCeo" :playerView="playerView" :playerinput="ceoCardOption" :onsave="noop" :showtitle="true" @cardschanged="ceosChanged" />
+    <SelectCard :playerView="playerView" :playerinput="projectCardOption" :onsave="noop" :showtitle="true" @cardschanged="cardsChanged" />
+    <template v-if="selectedCorporations.length === 1">
+      <div><span v-i18n>Starting M€:</span> <div class="starting-megacredits">{{ getStartingMegacredits() }}</div></div>
+      <div v-if="hasPrelude"><span v-i18n>After Preludes:</span> <div class="starting-megacredits">{{ getStartingMegacredits() + getAfterPreludes() }}</div></div>
     </template>
     <div v-if="warning !== undefined" class="tm-warning">
       <label class="label label-error">{{ $t(warning) }}</label>
     </div>
-    <!-- :key=warning is a way of validing that the state of the button should change. If the warning changes, or disappears, that's a signal that the button might change. -->
-    <AppButton :disabled="!valid" v-if="showsave" @click="saveIfConfirmed" type="submit" :title="playerinput.buttonLabel"/>
+    <!-- :key=warning is a way of validating that the state of the button should change. If the warning changes, or disappears, that's a signal that the button might change. -->
+    <AppButton :disabled="!valid" v-if="showsave" @click="saveIfConfirmed" type="submit" :title="playerinput.buttonLabel" />
   </div>
 </template>
 
 <script lang="ts">
 
-import Vue from 'vue';
-import {WithRefs} from 'vue-typed-refs';
+import {defineComponent} from 'vue';
 
 import AppButton from '@/client/components/common/AppButton.vue';
 import {getCard, getCardOrThrow} from '@/client/cards/ClientCardManifest';
@@ -47,13 +46,10 @@ import {SelectInitialCardsResponse} from '@/common/inputs/InputResponse';
 import {CardType} from '@/common/cards/CardType';
 import Colony from '@/client/components/colonies/Colony.vue';
 import {ColonyName} from '@/common/colonies/ColonyName';
-import {ColonyModel} from '@/common/models/ColonyModel';
+import {ColonyModel, simpleColonyModel} from '@/common/models/ColonyModel';
 import * as titles from '@/common/inputs/SelectInitialCards';
 import {sum} from '@/common/utils/utils';
 
-type Refs = {
-  confirmation: InstanceType<typeof ConfirmDialog>,
-}
 
 type DataModel = {
   selectedCards: Array<CardName>,
@@ -66,23 +62,32 @@ type DataModel = {
   warning: string | undefined,
 }
 
-export default (Vue as WithRefs<Refs>).extend({
+type Refs = {
+  confirmation: InstanceType<typeof ConfirmDialog>;
+};
+
+export default defineComponent({
   name: 'SelectInitialCards',
   props: {
     playerView: {
       type: Object as () => PlayerViewModel,
+      required: true,
     },
     playerinput: {
       type: Object as () => SelectInitialCardsModel,
+      required: true,
     },
     onsave: {
       type: Function as unknown as () => (out: SelectInitialCardsResponse) => void,
+      required: true,
     },
     showsave: {
       type: Boolean,
+      required: true,
     },
     showtitle: {
       type: Boolean,
+      default: true,
     },
     preferences: {
       type: Object as () => Readonly<Preferences>,
@@ -92,7 +97,7 @@ export default (Vue as WithRefs<Refs>).extend({
   components: {
     AppButton,
     SelectCard,
-    'confirm-dialog': ConfirmDialog,
+    ConfirmDialog,
     Colony,
   },
   data(): DataModel {
@@ -113,7 +118,9 @@ export default (Vue as WithRefs<Refs>).extend({
       return sum(this.selectedPreludes.map((prelude) => {
         const card = getCardOrThrow(prelude);
         const base = card.startingMegaCredits ?? 0;
-        return base + this.extra(prelude);
+        // Head Start: gain 2 M€ for each project card in hand.
+        const headStart = prelude === CardName.HEAD_START ? this.selectedCards.length * 2 : 0;
+        return base + headStart + this.extra(prelude);
       }));
     },
     extra(prelude: CardName): number {
@@ -138,7 +145,7 @@ export default (Vue as WithRefs<Refs>).extend({
         const tags = card.tags.filter((tag) => tag === Tag.MICROBE).length;
         return (-4 * tags);
 
-      // when a microbe tag is played, incl. this, THAT PLAYER gains 2 M€,
+      // When a microbe tag is played, incl. this, THAT PLAYER gains 2 M€,
       case CardName.SPLICE:
         const microbeTags = card.tags.filter((tag) => tag === Tag.MICROBE).length;
         return (2 * microbeTags);
@@ -176,10 +183,6 @@ export default (Vue as WithRefs<Refs>).extend({
         }
         return 0;
 
-      // Gain 2 MC for each project card in hand.
-      case CardName.HEAD_START:
-        return this.selectedCards.length * 2;
-
       // Gain 4MC for playing a card with no tags.
       // Gain 1MC for playing a card with 1 tag.
       case CardName.SAGITTA_FRONTIER_SERVICES:
@@ -196,19 +199,27 @@ export default (Vue as WithRefs<Refs>).extend({
       }
       const corpName = this.selectedCorporations[0];
       const corporation = getCardOrThrow(corpName);
-      // The ?? 0 is only because IClientCard applies to _all_ cards.
+      // The ?? 0 is only because ClientCard applies to _all_ cards.
 
       let starting = corporation.startingMegaCredits ?? 0;
       const cardCost = corporation.cardCost === undefined ? constants.CARD_COST : corporation.cardCost;
       starting -= this.selectedCards.length * cardCost;
+
+      if (corpName === CardName.SAGITTA_FRONTIER_SERVICES) {
+        // Effect for playing itself.
+        starting += 4;
+      }
+
       return starting;
     },
     saveIfConfirmed() {
       const projectCards = this.selectedCards.filter((name) => getCard(name)?.type !== CardType.PRELUDE);
       let showAlert = false;
-      if (this.preferences.show_alerts && projectCards.length === 0) showAlert = true;
+      if (this.preferences.show_alerts && projectCards.length === 0) {
+        showAlert = true;
+      }
       if (showAlert) {
-        this.$refs.confirmation.show();
+        this.typedRefs.confirmation.show();
       } else {
         this.saveData();
       }
@@ -304,18 +315,14 @@ export default (Vue as WithRefs<Refs>).extend({
     confirmSelection() {
       this.saveData();
     },
-    // TODO(kberg): Duplicate of LogPanel.getColony
     getColony(colonyName: ColonyName): ColonyModel {
-      return {
-        colonies: [],
-        isActive: false,
-        name: colonyName,
-        trackPosition: 0,
-        visitor: undefined,
-      };
+      return simpleColonyModel(colonyName);
     },
   },
   computed: {
+    typedRefs(): Refs {
+      return this.$refs as Refs;
+    },
     playerCanChooseAridor() {
       return this.playerView.dealtCorporationCards.some((card) => card.name === CardName.ARIDOR);
     },

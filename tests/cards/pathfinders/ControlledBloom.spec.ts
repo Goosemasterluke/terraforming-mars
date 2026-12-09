@@ -4,10 +4,11 @@ import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
 import {CardName} from '../../../src/common/cards/CardName';
-import {addOcean, cast, fakeCard} from '../../TestingUtils';
+import {addOcean, fakeCard} from '../../TestingUtils';
 import {toName} from '../../../src/common/utils/utils';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
 import {CardResource} from '../../../src/common/CardResource';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('ControlledBloom', () => {
   let card: ControlledBloom;
@@ -33,7 +34,7 @@ describe('ControlledBloom', () => {
     const a = fakeCard({name: 'A' as CardName, resourceType: CardResource.MICROBE});
     const b = fakeCard({name: 'B' as CardName, resourceType: CardResource.DATA});
     const c = fakeCard({name: 'C' as CardName, resourceType: CardResource.MICROBE});
-    player.playedCards = [a, b, c];
+    player.playedCards.push(a, b, c);
 
     card.play(player);
 

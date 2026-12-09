@@ -3,7 +3,7 @@ import {Luna} from '../../../src/server/colonies/Luna';
 import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestingUtils';
-import {cast} from '../../TestingUtils';
+import {cast} from '@/common/utils/utils';
 import {expect} from 'chai';
 
 describe('MicrogravityNutrition', () => {
@@ -14,7 +14,7 @@ describe('MicrogravityNutrition', () => {
 
   beforeEach(() => {
     card = new MicrogravityNutrition();
-    [game, player/* , player2 */] = testGame(2, {coloniesExtension: true});
+    [game, player/* , player2 */] = testGame(2, {expansions: {colonies: true}});
 
     colony1 = new Luna();
     colony1.colonies.push(player.id);

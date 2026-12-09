@@ -1,12 +1,12 @@
 import {expect} from 'chai';
 import {SecretResearch} from '../../../src/server/cards/underworld/SecretResearch';
 import {testGame} from '../../TestGame';
-import {cast} from '../../TestingUtils';
+import {cast} from '@/common/utils/utils';
 
 describe('SecretResearch', () => {
   it('play', () => {
     const card = new SecretResearch();
-    const [/* game */, player] = testGame(2, {coloniesExtension: true});
+    const [/* game */, player] = testGame(2, {expansions: {colonies: true}});
 
     expect(player.cardsInHand).is.empty;
     expect(player.underworldData.corruption).eq(0);

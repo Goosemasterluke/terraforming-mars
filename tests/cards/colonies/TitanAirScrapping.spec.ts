@@ -1,9 +1,10 @@
 import {expect} from 'chai';
-import {cast} from '../../TestingUtils';
+import {cast} from '@/common/utils/utils';
 import {TitanAirScrapping} from '../../../src/server/cards/colonies/TitanAirScrapping';
 import {testGame} from '../../TestGame';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
 import {TestPlayer} from '../../TestPlayer';
+import {churn} from '../../TestingUtils';
 
 describe('TitanAirScrapping', () => {
   let card: TitanAirScrapping;
@@ -25,10 +26,10 @@ describe('TitanAirScrapping', () => {
     player.addResourceTo(card, 7);
     expect(card.canAct(player)).is.true;
 
-    const orOptions = cast(card.action(player), OrOptions);
+    const orOptions = cast(churn(card.action(player), player), OrOptions);
     orOptions.options[0].cb();
 
-    expect(player.getTerraformRating()).to.eq(21);
+    expect(player.terraformRating).to.eq(21);
     expect(card.resourceCount).to.eq(5);
     expect(card.getVictoryPoints(player)).to.eq(2);
   });
@@ -39,7 +40,7 @@ describe('TitanAirScrapping', () => {
     expect(card.canAct(player)).is.true;
 
     card.action(player);
-    expect(player.getTerraformRating()).to.eq(21);
+    expect(player.terraformRating).to.eq(21);
     expect(card.resourceCount).to.eq(0);
   });
 });

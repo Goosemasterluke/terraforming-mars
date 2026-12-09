@@ -1,5 +1,4 @@
 import {expect} from 'chai';
-import {StripMine} from '../../src/server/cards/base/StripMine';
 import {Election} from '../../src/server/turmoil/globalEvents/Election';
 import {Kelvinists} from '../../src/server/turmoil/parties/Kelvinists';
 import {testGame} from '../TestGame';
@@ -9,12 +8,11 @@ import {Tag} from '../../src/common/cards/Tag';
 describe('Election', () => {
   it('resolve play', () => {
     const card = new Election();
-    const [game, player, player2, player3] = testGame(3, {turmoilExtension: true});
+    const [game, player, player2, player3] = testGame(3, {expansions: {turmoil: true}});
     const turmoil = game.turmoil!;
     turmoil.initGlobalEvent(game);
-    player.playedCards.push(new StripMine());
-    player2.playedCards.push(new StripMine());
-    player2.playedCards.push(new StripMine());
+    player.tagsForTest = {building: 1};
+    player2.tagsForTest = {building: 2};
     addCity(player3);
     turmoil.chairman = player2;
     turmoil.dominantParty = new Kelvinists();
@@ -25,48 +23,48 @@ describe('Election', () => {
     expect(card.getScore(player2, turmoil, game)).eq(4);
     expect(card.getScore(player3, turmoil, game)).eq(1);
 
-    card.resolve(game, turmoil);
+    card.resolve(game);
 
-    expect(player.getTerraformRating()).to.eq(21);
-    expect(player2.getTerraformRating()).to.eq(22);
-    expect(player3.getTerraformRating()).to.eq(21);
+    expect(player.terraformRating).to.eq(21);
+    expect(player2.terraformRating).to.eq(22);
+    expect(player3.terraformRating).to.eq(21);
   });
 
 
   it('solo play', () => {
     const card = new Election();
-    const [game, player] = testGame(1, {turmoilExtension: true});
+    const [game, player] = testGame(1, {expansions: {turmoil: true}});
     const turmoil = game.turmoil!;
     turmoil.initGlobalEvent(game);
     const fake = fakeCard({tags: [Tag.BUILDING, Tag.BUILDING, Tag.BUILDING, Tag.BUILDING]});
     player.playedCards.push(fake);
 
-    expect(player.getTerraformRating()).to.eq(14);
+    expect(player.terraformRating).to.eq(14);
     expect(card.getScore(player, turmoil, game)).eq(4);
 
-    card.resolve(game, turmoil);
+    card.resolve(game);
 
-    expect(player.getTerraformRating()).to.eq(14);
+    expect(player.terraformRating).to.eq(14);
 
-    fake.tags.push(Tag.BUILDING);
+    player.playedCards.push(fakeCard({tags: [Tag.BUILDING]}));
     expect(card.getScore(player, turmoil, game)).eq(5);
 
-    card.resolve(game, turmoil);
+    card.resolve(game);
 
-    expect(player.getTerraformRating()).to.eq(15);
+    expect(player.terraformRating).to.eq(15);
 
-    fake.tags.push(Tag.BUILDING, Tag.BUILDING, Tag.BUILDING, Tag.BUILDING);
+    player.playedCards.push(fakeCard({tags: [Tag.BUILDING, Tag.BUILDING, Tag.BUILDING, Tag.BUILDING]}));
     expect(card.getScore(player, turmoil, game)).eq(9);
 
-    card.resolve(game, turmoil);
+    card.resolve(game);
 
-    expect(player.getTerraformRating()).to.eq(16);
+    expect(player.terraformRating).to.eq(16);
 
-    fake.tags.push(Tag.BUILDING);
+    player.playedCards.push(fakeCard({tags: [Tag.BUILDING]}));
     expect(card.getScore(player, turmoil, game)).eq(10);
 
-    card.resolve(game, turmoil);
+    card.resolve(game);
 
-    expect(player.getTerraformRating()).to.eq(18);
+    expect(player.terraformRating).to.eq(18);
   });
 });

@@ -22,7 +22,7 @@ export class Spire extends CorporationCard implements ICorporationCard {
       metadata: {
         cardNumber: 'PC05', // Renumber
         renderData: CardRenderer.builder((b) => {
-          b.megacredits(50).plus().cards(4, {digit}).minus().cards(3, {digit}).br,
+          b.megacredits(50).plus().cards(4, {digit}).cards(-3, {digit}).br;
           b.plainText('You start with 50 M€. As your first action, draw 4 cards, ' +
               'then discard 3 cards from your hand.').br;
 
@@ -35,7 +35,7 @@ export class Spire extends CorporationCard implements ICorporationCard {
     });
   }
 
-  public initialAction(player: IPlayer) {
+  public override initialAction(player: IPlayer) {
     player.drawCard(4);
     return new SelectCard('Select 3 cards to discard', 'Discard', player.cardsInHand, {min: 3, max: 3})
       .andThen((cards) => {
@@ -46,22 +46,10 @@ export class Spire extends CorporationCard implements ICorporationCard {
       });
   }
 
-  public override bespokePlay(player: IPlayer) {
-    // Including this.
-    this.onCardPlayed(player, this);
-    return undefined;
-  }
-
   public onCardPlayed(player: IPlayer, card: ICard) {
-    if (player.isCorporation(this.name)) {
-      const count = card.tags.length + (card.type === CardType.EVENT ? 1 : 0);
-      if (count >= 2) {
-        player.addResourceTo(this, {qty: 1, log: true});
-      }
+    const count = card.tags.length + (card.type === CardType.EVENT ? 1 : 0);
+    if (count >= 2) {
+      player.addResourceTo(this, {qty: 1, log: true});
     }
-  }
-
-  public onCorpCardPlayed(player: IPlayer, card: ICorporationCard) {
-    this.onCardPlayed(player, card);
   }
 }

@@ -10,7 +10,7 @@ describe('PROffice', () => {
     const card = new PROffice();
     const card2 = new Sponsors();
     const card3 = new AcquiredCompany();
-    const [game, player] = testGame(1, {turmoilExtension: true});
+    const [game, player] = testGame(1, {expansions: {turmoil: true}});
 
     expect(card.canPlay(player)).is.not.true;
 
@@ -21,6 +21,6 @@ describe('PROffice', () => {
     player.playedCards.push(card2, card3);
     card.play(player);
     expect(player.megaCredits).to.eq(3);
-    expect(player.getTerraformRating()).to.eq(15);
+    expect(player.terraformRating).to.eq(15);
   });
 });

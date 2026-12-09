@@ -6,11 +6,12 @@ import {TileType} from '../../../src/common/TileType';
 import {SpaceType} from '../../../src/common/boards/SpaceType';
 import {Capital} from '../../../src/server/cards/base/Capital';
 import {SpaceBonus} from '../../../src/common/boards/SpaceBonus';
-import {addOcean, cast, runAllActions, testGame} from '../../TestingUtils';
+import {addOcean, runAllActions, testGame} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {MartianLumberCorp} from '../../../src/server/cards/promo/MartianLumberCorp';
 import {toID} from '../../../src/common/utils/utils';
+import {cast} from '../../../src/common/utils/utils';
 
 // There's a fair bit of code duplication from OceanCity. Rather a lot really.
 describe('NewVenice', () => {
@@ -20,7 +21,7 @@ describe('NewVenice', () => {
 
   beforeEach(() => {
     card = new NewVenice();
-    [game, player/* , player2 */] = testGame(2, {pathfindersExpansion: true});
+    [game, player/* , player2 */] = testGame(2, {expansions: {pathfinders: true}});
   });
 
   it('Can play', () => {
@@ -28,21 +29,21 @@ describe('NewVenice', () => {
     player.megaCredits = card.cost;
 
     addOcean(player);
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
     // expect(card.canPlay(player)).is.false;
 
     addOcean(player);
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
 
     addOcean(player);
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
 
     player.plants = 1;
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
 
     player.plants = 2;
     // expect(card.canPlay(player)).is.true;
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
   });
 
   it('play', () => {
@@ -144,7 +145,7 @@ describe('NewVenice', () => {
     capital.play(player);
     runAllActions(game);
     const capitalAction = cast(player.popWaitingFor(), SelectSpace);
-    player.playedCards = [capital];
+    player.playedCards.push(capital);
 
     const capitalSpace = game.board
       .getAdjacentSpaces(oceanSpace)
@@ -196,15 +197,29 @@ describe('NewVenice', () => {
     addOcean(player);
     addOcean(player);
     addOcean(player);
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     player.playCard(martianLumberCorp);
     player.megaCredits = card.cost - 3;
     player.plants = 3;
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     player.plants = 2;
     player.steel = 0;
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
+  });
+
+  it('Can play New Venice without pathfindersExpansion #8003', () => {
+    const [game, player] = testGame(2, {expansions: {pathfinders: false}});
+
+    const oceanSpace = addOcean(player);
+    player.plants = 2;
+
+    cast(card.play(player), undefined);
+    runAllActions(game);
+    const action = cast(player.popWaitingFor(), SelectSpace);
+    action.cb(oceanSpace);
+
+    expect(oceanSpace.tile!.tileType).to.eq(TileType.OCEAN_CITY);
   });
 });

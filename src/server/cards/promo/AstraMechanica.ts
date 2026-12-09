@@ -8,6 +8,10 @@ import {CardRenderer} from '../render/CardRenderer';
 import {SelectCard} from '../../inputs/SelectCard';
 import {isSpecialTile} from '../../boards/Board';
 
+const HELP_TEXT = `
+Fan expansion note: You may not choose cards that return cards to your hand. This would create a situation where cards could be endlessly retrieved.
+` as const;
+
 export class AstraMechanica extends Card implements IProjectCard {
   constructor() {
     super({
@@ -18,19 +22,23 @@ export class AstraMechanica extends Card implements IProjectCard {
 
       metadata: {
         cardNumber: 'X51',
-        hasExternalHelp: true,
         renderData: CardRenderer.builder((b) => {
           b.cards(2, {secondaryTag: Tag.EVENT}).asterix();
         }),
         description: 'RETURN UP TO 2 OF YOUR PLAYED EVENT CARDS TO YOUR HAND. THEY MAY NOT BE CARDS THAT PLACE SPECIAL TILES.',
+        helpText: HELP_TEXT,
       },
     });
   }
 
-  private static UNUSABLE_CARDS = [CardName.PATENT_MANIPULATION, CardName.RETURN_TO_ABANDONED_TECHNOLOGY, CardName.HOSTILE_TAKEOVER];
+  private static UNUSABLE_CARDS = [
+    CardName.PATENT_MANIPULATION,
+    CardName.RETURN_TO_ABANDONED_TECHNOLOGY,
+    CardName.HOSTILE_TAKEOVER,
+  ];
 
   private getCards(player: IPlayer): ReadonlyArray<IProjectCard> {
-    return player.playedCards.filter((card) => {
+    return player.playedCards.projects().filter((card) => {
       if (card.type !== CardType.EVENT) {
         return false;
       }
@@ -45,12 +53,12 @@ export class AstraMechanica extends Card implements IProjectCard {
   }
 
   private hasUnusableCards(player: IPlayer): boolean {
-    return player.playedCards.some((card) => AstraMechanica.UNUSABLE_CARDS.includes(card.name));
+    return AstraMechanica.UNUSABLE_CARDS.some((cardName) => player.playedCards.get(cardName) !== undefined);
   }
 
   public override bespokeCanPlay(player: IPlayer) {
     if (this.hasUnusableCards(player)) {
-      this.warnings.add('unusableEventsForAstraMechanica');
+      this.addWarning('unusableEventsForAstraMechanica');
     }
     return this.getCards(player).length > 0;
   }
@@ -69,7 +77,7 @@ export class AstraMechanica extends Card implements IProjectCard {
       .andThen(
         (cards) => {
           for (const card of cards) {
-            player.playedCards = player.playedCards.filter((c) => c.name !== card.name);
+            player.playedCards.remove(card);
             player.cardsInHand.push(card);
             card.onDiscard?.(player);
             player.game.log('${0} returned ${1} to their hand', (b) => b.player(player).card(card));

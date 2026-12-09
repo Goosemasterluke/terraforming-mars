@@ -6,10 +6,11 @@ import {Resource} from '../../src/common/Resource';
 import {ProtectedHabitats} from '../../src/server/cards/base/ProtectedHabitats';
 import {BotanicalExperience} from '../../src/server/cards/pathfinders/BotanicalExperience';
 import {LunarSecurityStations} from '../../src/server/cards/moon/LunarSecurityStations';
-import {cast, runAllActions} from '../TestingUtils';
+import {runAllActions} from '../TestingUtils';
 import {IGame} from '../../src/server/IGame';
 import {OrOptions} from '../../src/server/inputs/OrOptions';
 import {assertIsMaybeBlock} from '../underworld/underworldAssertions';
+import {cast} from '@/common/utils/utils';
 
 describe('RemoveResources', () => {
   let player: TestPlayer;
@@ -81,7 +82,7 @@ describe('RemoveResources', () => {
 
   it('Underworld blocking', () => {
     let game: IGame;
-    [game, player, target] = testGame(3, {underworldExpansion: true});
+    [game, player, target] = testGame(3, {expansions: {underworld: true}});
     target.plants = 15;
     target.underworldData.corruption = 1;
     new RemoveResources(target, player, Resource.PLANTS, 2).andThen(andThen).execute();

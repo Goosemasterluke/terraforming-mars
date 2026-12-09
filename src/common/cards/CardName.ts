@@ -1,10 +1,11 @@
+// eslint-disable-next-line no-restricted-syntax
 export enum CardName {
   // Standard projects:
   SELL_PATENTS_STANDARD_PROJECT = 'Sell Patents',
   POWER_PLANT_STANDARD_PROJECT = 'Power Plant:SP',
   ASTEROID_STANDARD_PROJECT = 'Asteroid:SP',
   BUFFER_GAS_STANDARD_PROJECT = 'Buffer Gas',
-  BUILD_COLONY_STANDARD_PROJECT = 'Colony',
+  BUILD_COLONY_STANDARD_PROJECT = 'Build Colony',
   AQUIFER_STANDARD_PROJECT = 'Aquifer',
   GREENERY_STANDARD_PROJECT = 'Greenery',
   CITY_STANDARD_PROJECT = 'City',
@@ -344,7 +345,7 @@ export enum CardName {
   // Corps:
   BEGINNER_CORPORATION = 'Beginner Corporation',
   CREDICOR = 'CrediCor',
-  ECOLINE = 'EcoLine',
+  ECOLINE = 'Ecoline',
   HELION = 'Helion',
   INTERPLANETARY_CINEMATICS = 'Interplanetary Cinematics',
   INVENTRIX = 'Inventrix',
@@ -353,7 +354,7 @@ export enum CardName {
   SATURN_SYSTEMS = 'Saturn Systems',
   TERACTOR = 'Teractor',
   THARSIS_REPUBLIC = 'Tharsis Republic',
-  THORGATE = 'Thorgate',
+  THORGATE = 'ThorGate',
   UNITED_NATIONS_MARS_INITIATIVE = 'United Nations Mars Initiative',
   ACQUIRED_SPACE_AGENCY = 'Acquired Space Agency',
   // Preludes:
@@ -393,13 +394,13 @@ export enum CardName {
   POSEIDON = 'Poseidon',
   STORMCRAFT_INCORPORATED = 'Stormcraft Incorporated',
   ARCADIAN_COMMUNITIES = 'Arcadian Communities',
-  ASTRODRILL = 'Astrodrill',
+  ASTRODRILL = 'AstroDrill',
   ADVERTISING = 'Advertising',
   PHARMACY_UNION = 'Pharmacy Union',
   INDUSTRIAL_CENTER = 'Industrial Center',
   FACTORUM = 'Factorum',
   LAKEFRONT_RESORTS = 'Lakefront Resorts',
-  TERRALABS_RESEARCH = 'Terralabs Research',
+  TERRALABS_RESEARCH = 'TerraLabs Research',
   SEPTUM_TRIBUS = 'Septem Tribus',
   MONS_INSURANCE = 'Mons Insurance',
   SPLICE = 'Splice',
@@ -568,15 +569,25 @@ export enum CardName {
   PUBLIC_BATHS = 'Public Baths',
   PROTECTED_GROWTH = 'Protected Growth',
   VERMIN = 'Vermin',
-
-  // Promo from contest
-  FLOYD_CONTINUUM = 'Floyd Continuum',
   CASINOS = 'Casinos',
+  PUBLIC_PLANS = 'Public Plans',
+  STATIC_HARVESTING = 'Static Harvesting',
+  WEATHER_BALLOONS = 'Weather Balloons',
+  ALBEDO_PLANTS = 'Albedo Plants',
+  STERLING_VENTS = 'Sterling Vents',
+  BOOM_TOWN = 'Boom Town',
+  SHIPMENT_TO_EARTH = 'Shipment to Earth',
+
+  // Promo cards from Dutch Open
+  FLOYD_CONTINUUM = 'Floyd Continuum',
   NEW_HOLLAND = 'New Holland',
+  POLDERTECH_DUTCH = 'PolderTECH Dutch',
+  QUANTUM_RESEARCH = 'Quantum Research',
 
   // End of promo cards
 
   // Community corps
+  AEROTECH = 'Aerotech',
   AGRICOLA_INC = 'Agricola Inc',
   CURIOSITY_II = 'Curiosity II',
   INCITE = 'Incite',
@@ -602,6 +613,10 @@ export enum CardName {
 
   // For Playwright.
   SPECIAL_DESIGN_PROXY = 'Special Design:proxy',
+
+  // Proxy for when Executor is used for Global Events.
+  GLOBAL_EVENT_PROXY = 'Global Event Proxy',
+
 
   // Ares expansion.
   BIOENGINEERING_ENCLOSURE = 'Bioengineering Enclosure',
@@ -642,8 +657,8 @@ export enum CardName {
   THE_WOMB = 'The Womb',
   TYCHO_ROAD_NETWORK = 'Tycho Road Network',
   ARISTARCHUS_ROAD_NETWORK = 'Aristarchus Road Network',
-  SINUS_IRDIUM_ROAD_NETWORK = 'Sinus Irdium Road Network',
-  MOMENTUM_VIRUM_HABITAT = 'Momentum Virium Habitat',
+  SINUS_IRIDUM_ROAD_NETWORK = 'Sinus Iridum Road Network',
+  MOMENTUM_VIRIUM_HABITAT = 'Momentum Virium Habitat',
   LUNA_TRADE_STATION = 'Luna Trade Station',
   LUNA_MINING_HUB = 'Luna Mining Hub',
   LUNA_TRAIN_STATION = 'Luna Train Station',
@@ -948,7 +963,7 @@ export enum CardName {
   DEEPMINING = 'Deepmining',
   BEHEMOTH_EXCAVATOR = 'Behemoth Excavator',
   LOBBYING_NETWORK = 'Lobbying Network',
-  CONCESSION_RIGHTS = 'Concession Rights',
+  TUNNELING_LOOPHOLE = 'Tunneling Loophole',
   ORBITAL_LASER_DRILL = 'Orbital Laser Drill',
   GREY_MARKET_EXPLOITATION = 'Grey Market Exploitation',
   EXCAVATOR_LEASING = 'Excavator Leasing',
@@ -997,7 +1012,7 @@ export enum CardName {
   MARTIAN_EXPRESS = 'Martian Express',
   EXPEDITION_VEHICLES = 'Expedition Vehicles',
   CUT_THROAT_BUDGETING = 'Cut-throat Budgeting',
-  GEOLOGICAL_SURVEY_UNDERWORLD = 'Geological Survey:underworld',
+  CANYON_SURVEY = 'Canyon Survey',
   CLASS_ACTION_LAWSUIT = 'Class-action Lawsuit',
   MERCENARY_SQUAD = 'Mercenary Squad',
   RESEARCH_DEVELOPMENT_HUB = 'Research & Development Hub',
@@ -1007,6 +1022,17 @@ export enum CardName {
   WHALES = 'Whales',
   GUERILLA_ECOLOGISTS = 'Guerilla Ecologists',
   THIOLAVA_VENTS = 'Thiolava Vents',
+  DETECTIVE_TV_SERIES = 'Detective TV Series',
+  RACKETEERING = 'Racketeering',
+  GAS_TRUST = 'Gas Trust',
+  STING_OPERATION = 'Sting Operation',
+  FAMILY_CONNECTIONS = 'Family Connections',
+  BIOBATTERIES = 'Biobatteries',
+  EXPORT_CONVOY = 'Export Convoy',
+  ACIDIZING = 'Acidizing',
+  EXPLOITATION_OF_VENUS = 'Exploitation Of Venus',
+  DEEP_FOUNDATIONS = 'Deep Foundations',
+
   // Underworld Corporations
   HADESPHERE = 'Hadesphere',
   DEMETRON_LABS = 'Demetron Labs',
@@ -1036,6 +1062,9 @@ export enum CardName {
   PROSPECTING = 'Prospecting',
   ELECTION_SPONSORSHIP = 'Election Sponsorship',
   CLOUD_VORTEX_OUTPOST = 'Cloud Vortex Outpost',
+
+  // Delta Project
+  DELTA_PROJECT = 'Delta Project',
 
   // Underworld Standard Projects
   EXCAVATE_STANDARD_PROJECT = 'Excavate:SP',

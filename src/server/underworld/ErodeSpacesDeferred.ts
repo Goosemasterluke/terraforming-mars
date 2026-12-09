@@ -19,7 +19,7 @@ export class ErodeSpacesDeferred extends RunNTimes<Space> {
     const spaces: Set<Space> = new Set();
     for (const hazardTile of game.board.getHazards()) {
       for (const space of game.board.getAdjacentSpaces(hazardTile)) {
-        if (space.spaceType === SpaceType.LAND && space.tile === undefined) {
+        if (space.spaceType === SpaceType.LAND && space.tile === undefined && space.cube === undefined) {
           spaces.add(space);
         }
       }
@@ -29,9 +29,9 @@ export class ErodeSpacesDeferred extends RunNTimes<Space> {
       return undefined;
     }
 
-    return new SelectSpace('Select space to erode' + this.titleSuffix(), Array.from(spaces))
+    return new SelectSpace(this.createTitle('Select space to erode'), Array.from(spaces))
       .andThen((space) => {
-        AresHazards.putHazardAt(space, TileType.EROSION_MILD);
+        AresHazards.putHazardAt(this.player.game, space, TileType.EROSION_MILD);
         LogHelper.logBoardTileAction(this.player, space, 'space', 'eroded');
         game.grantSpaceBonuses(this.player, space);
         return this.next();

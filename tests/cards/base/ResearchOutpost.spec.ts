@@ -1,10 +1,11 @@
 import {expect} from 'chai';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {ResearchOutpost} from '../../../src/server/cards/base/ResearchOutpost';
 import {IGame} from '../../../src/server/IGame';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('ResearchOutpost', () => {
   let card: ResearchOutpost;
@@ -24,7 +25,7 @@ describe('ResearchOutpost', () => {
 
     action.cb(action.spaces[0]);
     expect(game.board.getCities()).has.length(1);
-    expect(card.getCardDiscount()).to.eq(1);
+    expect(card.getCardDiscount(player, card)).to.eq(1);
   });
 
   it('Can not play if no spaces available', () => {

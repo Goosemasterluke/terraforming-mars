@@ -3,7 +3,7 @@ import {testGame} from '../../TestGame';
 import {FloaterLeasing} from '../../../src/server/cards/colonies/FloaterLeasing';
 import {JovianLanterns} from '../../../src/server/cards/colonies/JovianLanterns';
 import {SearchForLife} from '../../../src/server/cards/base/SearchForLife';
-import {cast} from '../../TestingUtils';
+import {cast} from '@/common/utils/utils';
 
 describe('FloaterLeasing', () => {
   it('Should play', () => {
@@ -18,7 +18,7 @@ describe('FloaterLeasing', () => {
     const jovianLanterns = new JovianLanterns();
     const searchForLife = new SearchForLife();
 
-    player.playedCards = [jovianLanterns, searchForLife];
+    player.playedCards.push(jovianLanterns, searchForLife);
 
     searchForLife.resourceCount = 5;
     jovianLanterns.resourceCount = 2;

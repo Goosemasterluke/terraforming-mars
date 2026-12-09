@@ -1,25 +1,27 @@
 <template>
-<div class="reward">
-  <div :class="outerClass">
-    <div :class="getClass" />
+  <div class="reward">
+    <div :class="outerClass">
+      <div :class="getClass"></div>
+    </div>
   </div>
-</div>
 </template>
 
 <script lang="ts">
 
-import Vue from 'vue';
+import {defineComponent} from 'vue';
 import {GameOptionsModel} from '@/common/models/GameOptionsModel';
 import {Reward} from '@/common/pathfinders/Reward';
 
-export default Vue.extend({
+export default defineComponent({
   name: 'PlanetaryTrackReward',
   props: {
     reward: {
       type: String as () => Reward,
+      required: true,
     },
     gameOptions: {
       type: Object as () => GameOptionsModel,
+      required: true,
     },
   },
   computed: {
@@ -39,14 +41,14 @@ export default Vue.extend({
         return this.gameOptions.expansions.turmoil ? 'delegate' : 'reward-3mc';
       case 'energy':
       case 'energy_production':
-        return 'resource_icon resource_icon--energy';
+        return 'resource-icon resource-icon--energy';
       case 'floater':
         return 'floater';
       case 'greenery':
         return 'greenery';
       case 'heat':
       case 'heat_production':
-        return 'resource_icon resource_icon--heat';
+        return 'resource-icon resource-icon--heat';
       case 'moon_mine':
         return 'card-play-moon-mine--S';
       case 'moon_road':
@@ -55,15 +57,15 @@ export default Vue.extend({
         return 'ocean';
       case 'plant':
       case 'plant_production':
-        return 'resource_icon resource_icon--plants';
+        return 'resource-icon resource-icon--plants';
       case 'resource':
         return 'std-wild-resource';
       case 'steel':
       case 'steel_production':
-        return 'resource_icon resource_icon--steel';
+        return 'resource-icon resource-icon--steel';
       case 'titanium':
       case 'titanium_production':
-        return 'resource_icon resource_icon--titanium';
+        return 'resource-icon resource-icon--titanium';
       case 'tr':
         return 'tag-tr tag-size-big tag-type-main';
       case 'venus_scale':
@@ -95,10 +97,6 @@ export default Vue.extend({
     },
   },
   components: {
-  },
-  data() {
-    return {
-    };
   },
 });
 

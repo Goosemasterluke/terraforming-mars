@@ -16,7 +16,7 @@ describe('HeavyDutyRovers', () => {
   let moonData: MoonData;
 
   beforeEach(() => {
-    [game, player] = testGame(1, {moonExpansion: true});
+    [game, player] = testGame(1, {expansions: {moon: true}});
     card = new HeavyDutyRovers();
     moonData = MoonExpansion.moonData(game);
   });
@@ -24,13 +24,13 @@ describe('HeavyDutyRovers', () => {
   it('can play', () => {
     player.cardsInHand = [card];
     player.megaCredits = card.cost;
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
   });
 
   it('play', () => {
     player.megaCredits = 0;
     moonData.logisticRate = 0;
-    expect(player.getTerraformRating()).eq(14);
+    expect(player.terraformRating).eq(14);
 
     moonData.moon.getSpaceOrThrow('m07')!.tile = {tileType: TileType.MOON_MINE};
     moonData.moon.getSpaceOrThrow('m06')!.tile = {tileType: TileType.MOON_ROAD};
@@ -40,11 +40,11 @@ describe('HeavyDutyRovers', () => {
 
     expect(player.megaCredits).eq(8);
     expect(moonData.logisticRate).eq(1);
-    expect(player.getTerraformRating()).eq(15);
+    expect(player.terraformRating).eq(15);
   });
 
   it('issues/5065', () => {
-    const [game, player, player2, player3] = testGame(3, {moonExpansion: true});
+    const [game, player, player2, player3] = testGame(3, {expansions: {moon: true}});
     moonData = MoonExpansion.moonData(game);
 
     function addTile(spaceId: SpaceId, tileType: TileType, p: IPlayer = player) {

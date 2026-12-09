@@ -11,7 +11,7 @@ describe('AncientShipyards', () => {
   let card: AncientShipyards;
 
   beforeEach(() => {
-    [/* game */, player, player2, player3] = testGame(3, {moonExpansion: true});
+    [/* game */, player, player2, player3] = testGame(3, {expansions: {moon: true}});
     card = new AncientShipyards();
   });
 
@@ -19,9 +19,9 @@ describe('AncientShipyards', () => {
     player.cardsInHand = [card];
     player.titanium = 2;
     player.megaCredits = card.cost;
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
     player.titanium = 3;
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
   });
 
   it('play', () => {
@@ -31,6 +31,15 @@ describe('AncientShipyards', () => {
     card.play(player);
 
     expect(player.titanium).eq(0);
+  });
+
+  it('canAct: false when any opponent has fewer than 2 M€', () => {
+    player2.megaCredits = 2;
+    player3.megaCredits = 1;
+    expect(card.canAct(player)).is.false;
+
+    player3.megaCredits = 2;
+    expect(card.canAct(player)).is.true;
   });
 
   it('act', () => {
@@ -48,7 +57,7 @@ describe('AncientShipyards', () => {
   });
 
   it('act solo', () => {
-    [/* game */, player] = testGame(1, {moonExpansion: true});
+    [/* game */, player] = testGame(1, {expansions: {moon: true}});
 
     expect(card.resourceCount).eq(0);
     player.megaCredits = 10;

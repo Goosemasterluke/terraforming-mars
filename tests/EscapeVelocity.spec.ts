@@ -11,20 +11,18 @@ let timer: Timer;
 describe('EscapeVelocity', () => {
   beforeEach(() => {
     [/* game */, player] = testGame(1, {
-      escapeVelocityMode: true,
-      escapeVelocityThreshold: 3, // 3m
-      escapeVelocityBonusSeconds: 5, // 5s
-      escapeVelocityPenalty: 2, // 2vp
-      escapeVelocityPeriod: 4, // 4m
+      escapeVelocity: {
+        thresholdMinutes: 3,
+        bonusSectionsPerAction: 5,
+        penaltyVPPerPeriod: 2,
+        penaltyPeriodMinutes: 4,
+      },
     });
-    (Timer as any).lastStoppedAt = 0;
+    Reflect.set(Timer, 'lastStoppedAt', 0);
     clock = new FakeClock();
     timer = Timer.newInstance(clock);
     player.timer = timer;
-
-    // Trigger a vestigial start/stop pair to actually start/stop.
-    timer.start();
-    timer.stop();
+    timer.enable();
   });
 
   it('sanity test', () => {

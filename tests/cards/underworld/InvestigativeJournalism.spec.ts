@@ -1,19 +1,20 @@
 import {expect} from 'chai';
 import {InvestigativeJournalism} from '../../../src/server/cards/underworld/InvestigativeJournalism';
 import {testGame} from '../../TestGame';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {SelectPlayer} from '../../../src/server/inputs/SelectPlayer';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('InvestigativeJournalism', () => {
   it('canPlay', () => {
     const card = new InvestigativeJournalism();
     const [/* game */, player] = testGame(2);
 
-    player.production.override({megacredits: -4});
+    player.production.override({megacredits: -5});
 
     expect(card.canPlay(player)).is.false;
 
-    player.production.override({megacredits: -3});
+    player.production.override({megacredits: -4});
 
     expect(card.canPlay(player)).is.true;
   });
@@ -25,7 +26,7 @@ describe('InvestigativeJournalism', () => {
     cast(card.play(player), undefined);
     runAllActions(game);
 
-    expect(player.production.megacredits).eq(-2);
+    expect(player.production.megacredits).eq(-1);
   });
 
   const canActRuns = [
@@ -38,7 +39,7 @@ describe('InvestigativeJournalism', () => {
   for (const run of canActRuns) {
     it('canAct ' + JSON.stringify(run), () => {
       const card = new InvestigativeJournalism();
-      const [/* game */, player, player2] = testGame(2, {underworldExpansion: true});
+      const [/* game */, player, player2] = testGame(2, {expansions: {underworld: true}});
 
       player.megaCredits = run.megacredits;
       player.underworldData.corruption = run.corruptions[0];
@@ -58,7 +59,7 @@ describe('InvestigativeJournalism', () => {
   for (const run of actionRuns) {
     it('action ' + JSON.stringify(run), () => {
       const card = new InvestigativeJournalism();
-      const [game, player, player2, player3] = testGame(3, {underworldExpansion: true});
+      const [game, player, player2, player3] = testGame(3, {expansions: {underworld: true}});
 
       player.megaCredits = 5;
       player.underworldData.corruption = run.corruptions[0];

@@ -20,9 +20,9 @@ export class GuerillaEcologists extends Card implements IProjectCard {
       requirements: {corruption: 1},
 
       metadata: {
-        cardNumber: 'U89',
+        cardNumber: 'U089',
         renderData: CardRenderer.builder((b) => {
-          b.minus().plants(4, {digit}).greenery().asterix();
+          b.plants(-4, {digit}).greenery().asterix();
         }),
         // description: 'Requires 1 corruption and that you lose 4 plants. Place a greenery tile IGNORING ADJACENCY RESTRICTIONS.',
         description: 'Requires 1 corruption. Spend 4 plants to place a greenery tile IGNORING ADJACENCY RESTRICTIONS.',
@@ -35,7 +35,7 @@ export class GuerillaEcologists extends Card implements IProjectCard {
   }
 
   public override bespokeCanPlay(player: IPlayer) {
-    if (player.plants >= 4 || (player.plants >= 3 && player.cardIsInEffect(CardName.VIRAL_ENHANCERS))) {
+    if (player.plants >= 4 || (player.plants >= 3 && player.tableau.has(CardName.VIRAL_ENHANCERS))) {
       return this.availableSpaces(player).length > 0;
     }
     return false;

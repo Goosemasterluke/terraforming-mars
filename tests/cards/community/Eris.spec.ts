@@ -7,9 +7,10 @@ import {PoliticalAgendas} from '../../../src/server/turmoil/PoliticalAgendas';
 import {testGame} from '../../TestGame';
 import {TestPlayer} from '../../TestPlayer';
 import {IGame} from '../../../src/server/IGame';
-import {cast, runAllActions, setRulingParty} from '../../TestingUtils';
+import {runAllActions, setRulingParty} from '../../TestingUtils';
 import {TileType} from '../../../src/common/TileType';
 import {PartyName} from '../../../src/common/turmoil/PartyName';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('Eris', () => {
   let card: Eris;
@@ -18,9 +19,9 @@ describe('Eris', () => {
 
   beforeEach(() => {
     card = new Eris();
-    [game, player/* , player2 */] = testGame(2, {aresExtension: true, aresHazards: true});
+    [game, player/* , player2 */] = testGame(2, {expansions: {ares: true}, aresHazards: true});
     card.play(player);
-    player.corporations.push(card);
+    player.playedCards.push(card);
   });
 
   it('Starts with 1 Ares card', () => {
@@ -28,10 +29,31 @@ describe('Eris', () => {
     expect(player.cardsInHand).has.lengthOf(1);
   });
 
+  it('Neutral cube does not block hazard placement', () => {
+    // A game without starting hazards, so the board around space 15 is predictably empty.
+    [game, player] = testGame(2, {expansions: {ares: true}, aresHazards: false});
+    card.play(player);
+    player.playedCards.push(card);
+
+    const cubeSpace = game.board.getSpaceOrThrow('15');
+    const adjacentSpace = game.board.getSpaceOrThrow('08');
+    cubeSpace.cube = 'martian-nature-wonders';
+
+    // With no hazards on the board there is only one option, so it resolves directly.
+    cast(card.action(player), undefined);
+    runAllActions(game);
+    const selectSpace = cast(player.popWaitingFor(), SelectSpace);
+
+    // The cube is not a tile, so its neighbor is still adjacent to no other tile.
+    expect(selectSpace.spaces).contains(adjacentSpace);
+    // But a hazard may not be placed on the cube's own space.
+    expect(selectSpace.spaces).does.not.contain(cubeSpace);
+  });
+
   it('Can act', () => {
     const action = cast(card.action(player), OrOptions);
     const initialHazardsCount = game.board.getHazards().length;
-    const initialTR = player.getTerraformRating();
+    const initialTR = player.terraformRating;
 
     // Place a hazard tile
     action.options[0].cb();
@@ -46,11 +68,11 @@ describe('Eris', () => {
     removeHazard.cb(removeHazard.spaces[0]);
     expect(removeHazard.spaces[0].tile).is.undefined;
     expect(game.board.getHazards()).has.length(initialHazardsCount);
-    expect(player.getTerraformRating()).eq(initialTR + 1);
+    expect(player.terraformRating).eq(initialTR + 1);
   });
 
   it('Respects Reds', () => {
-    [game, player/* , player2 */] = testGame(2, {aresExtension: true, aresHazards: true, turmoilExtension: true});
+    [game, player/* , player2 */] = testGame(2, {expansions: {ares: true, turmoil: true}, aresHazards: true});
 
     game.phase = Phase.ACTION;
     setRulingParty(game, PartyName.REDS);

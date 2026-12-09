@@ -2,9 +2,10 @@ import {expect} from 'chai';
 import {WaterImportFromEuropa} from '../../../src/server/cards/base/WaterImportFromEuropa';
 import {IGame} from '../../../src/server/IGame';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
-import {cast, maxOutOceans} from '../../TestingUtils';
+import {maxOutOceans} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('WaterImportFromEuropa', () => {
   let card: WaterImportFromEuropa;
@@ -38,7 +39,7 @@ describe('WaterImportFromEuropa', () => {
     expect(game.deferredActions).has.lengthOf(1);
     const selectOcean = cast(game.deferredActions.peek()!.execute(), SelectSpace);
     selectOcean.cb(selectOcean.spaces[0]);
-    expect(player.getTerraformRating()).to.eq(21);
+    expect(player.terraformRating).to.eq(21);
   });
 
   it('Can act if can pay even after oceans are maxed', () => {

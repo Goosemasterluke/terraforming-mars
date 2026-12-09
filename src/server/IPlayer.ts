@@ -11,33 +11,33 @@ import {IPreludeCard} from './cards/prelude/IPreludeCard';
 import {PlayerInput} from './PlayerInput';
 import {Resource} from '../common/Resource';
 import {CardResource} from '../common/CardResource';
-import {SelectCard} from './inputs/SelectCard';
 import {Priority} from './deferredActions/Priority';
 import {SerializedPlayer} from './SerializedPlayer';
 import {Timer} from '../common/Timer';
 import {AllOptions, DrawOptions} from './deferredActions/DrawCards';
 import {Units} from '../common/Units';
-import {IStandardProjectCard} from './cards/IStandardProjectCard';
 import {GlobalParameter} from '../common/GlobalParameter';
-import {GlobalEventName} from '../common/turmoil/globalEvents/GlobalEventName';
 import {InputResponse} from '../common/inputs/InputResponse';
 import {Tags} from './player/Tags';
 import {Colonies} from './player/Colonies';
 import {Production} from './player/Production';
 import {ICeoCard} from './cards/ceos/ICeoCard';
 import {VictoryPointsBreakdown} from '../common/game/VictoryPointsBreakdown';
-import {YesAnd} from './cards/requirements/CardRequirement';
-import {PlayableCard} from './cards/IProjectCard';
 import {Color} from '../common/Color';
 import {OrOptions} from './inputs/OrOptions';
 import {Stock} from './player/Stock';
-import {UnderworldPlayerData} from './underworld/UnderworldData';
+import {UnderworldPlayerData} from '../common/underworld/UnderworldPlayerData';
+import {DeltaProjectPlayerModel} from '../common/models/DeltaProjectPlayerModel';
 import {AlliedParty} from '../common/turmoil/Types';
 import {IParty} from './turmoil/parties/IParty';
 import {Message} from '../common/logs/Message';
+import {SelectOption} from '@/server/inputs/SelectOption';
 import {DiscordId} from './server/auth/discord';
-
-export type ResourceSource = IPlayer | GlobalEventName | ICard;
+import {PlayedCards} from './cards/PlayedCards';
+import {From} from './logs/From';
+import {Tag} from '../common/cards/Tag';
+import {SelectStandardProjectToPlay} from './inputs/SelectStandardProjectToPlay';
+import {isObject} from '@/common/utils/utils';
 
 /**
  * Represents additional costs a player must pay to execute an action.
@@ -70,14 +70,15 @@ export interface IPlayer {
   beginner: boolean;
   handicap: number;
 
-  game: IGame;
+  readonly game: IGame;
+  /** True for the player MarsBot plays as. */
+  readonly isMarsBot: boolean;
   tags: Tags;
   colonies: Colonies;
   readonly production: Production;
   readonly stock: Stock;
-
-  // Corporate identity
-  corporations: Array<ICorporationCard>;
+  readonly terraformRating: number;
+  readonly opponents: ReadonlyArray<IPlayer>;
 
   // Used only during set-up
   pickedCorporationCard?: ICorporationCard;
@@ -99,8 +100,6 @@ export interface IPlayer {
   canUseTitaniumAsMegacredits: boolean;
   // Martian Lumber Corp
   canUsePlantsAsMegacredits: boolean;
-  // Friends in High Places
-  canUseCorruptionAsMegacredits: boolean;
 
   // This generation / this round
   actionsTakenThisRound: number;
@@ -114,10 +113,11 @@ export interface IPlayer {
   dealtProjectCards: Array<IProjectCard>;
   cardsInHand: Array<IProjectCard>;
   preludeCardsInHand: Array<IPreludeCard>;
-  ceoCardsInHand: Array<IProjectCard>;
-  playedCards: Array<IProjectCard>;
+  ceoCardsInHand: Set<ICeoCard>;
+  playedCards: PlayedCards;
   cardCost: number;
-  tableau: Array<ICorporationCard | IProjectCard>;
+  // This will eventually replace playedCards.
+  tableau: PlayedCards;
 
   /** Cards this player has in their draft hand. Player chooses from them, and passes them to the next player */
   draftHand: Array<IProjectCard>;
@@ -136,18 +136,19 @@ export interface IPlayer {
   oceanBonus: number;
 
   // Custom cards
-  // Community Leavitt Station and Pathfinders Leavitt Station
-  // Additional science tags (currently only granted from placing colonies)
-  scienceTagCount: number;
   // PoliticalAgendas Scientists P41
   hasTurmoilScienceTagBonus: boolean;
   // Ecoline
   plantsNeededForGreenery: number;
   // Lawsuit
   removingPlayers: Array<PlayerId>;
-  // For Playwrights corp.
-  // removedFromPlayCards is a bit of a misname: it's a temporary storage for
-  // cards that provide 'next card' discounts. This will clear between turns.
+  // Cards this player has played that count toward the Warmonger award but don't live
+  // in this player's tableau (e.g. Lawsuit, which lives in the sued player's event pile).
+  warmongerCards: number;
+  // For Playwrights and Odyssey.
+  // removedFromPlayCards is a bit of a misname: it holds replayed events, so their
+  // 'next card' discounts still apply. It is never cleared; stale entries are
+  // harmless because those discounts only apply while lastCardPlayed matches.
   removedFromPlayCards: Array<IProjectCard>;
   /**
    * When true, Preservation Program is in effect, and the player has not triggered a TR gain this generation.
@@ -155,6 +156,13 @@ export interface IPlayer {
    * False when the player does not have Preservation Program, or after the first TR in the action phase.
    */
   preservationProgram: boolean;
+  /**
+   * Total TR gained during this generation's action phase so far. Reset to 0 at the start of
+   * each generation.
+   *
+   * For Preservation Program.
+   */
+  trThisGeneration: number;
   /**
    * The list of standard projects (EXCEPT SELL PATENTS) this player has taken this generation.
    *
@@ -164,6 +172,12 @@ export interface IPlayer {
    */
   standardProjectsThisGeneration: Set<CardName>;
 
+  /**
+   * For Hollandia. When true, player has tiles on Mars, and all of them are in the deflection zone.
+   * False when the player has any tiles on Mars outside the deflection zone, and also false when the
+   * player has no tiles on Mars.
+   */
+  withinDeflectionZone: boolean;
 
   // The number of actions a player can take this round.
   // It's almost always 2, but certain cards can change this value.
@@ -177,6 +191,7 @@ export interface IPlayer {
   totalDelegatesPlaced: number;
 
   underworldData: UnderworldPlayerData;
+  deltaProjectData?: DeltaProjectPlayerModel;
   readonly alliedParty?: AlliedParty;
 
   tearDown(): void;
@@ -185,21 +200,22 @@ export interface IPlayer {
   user?: DiscordId;
 
   /**
-   * Return `true` if this player has played the supplied corporation card.
+   * When this player was given their current input request. Used to throttle bots.
+   *
+   * Not serialized: reloading the game asks for input again, which resets it.
    */
-  isCorporation(corporationName: CardName): boolean;
+  inputRequestedAt?: number;
+
   /**
-   * Return the corporation card this player has played by the given name, or `undefined`.
+   * The id of the current input request.
+   *
+   * The client sends it back with its response. Not serialized: reloading the game asks for
+   * input again, which sets a new one.
    */
-  getCorporation(corporationName: CardName): ICorporationCard | undefined;
-  /**
-   * Return the corporation card this player has played by the given name, or throw an Error.
-   */
-  getCorporationOrThrow(corporationName: CardName): ICorporationCard;
-  /**
-   * Return the card this player has played by the given name, or `undefined`.
-   */
-  getPlayedCard(cardName: CardName): ICard | undefined;
+  requestId?: string;
+
+  setup(game: IGame): void;
+
   getTitaniumValue(): number;
   increaseTitaniumValue(): void;
   decreaseTitaniumValue(): void;
@@ -207,20 +223,19 @@ export interface IPlayer {
   getSteelValue(): number;
   increaseSteelValue(): void;
   decreaseSteelValue(): void;
-  getTerraformRating(): number;
-  increaseTerraformRating(steps?: number, opts?: {log?: boolean}): void;
+  increaseTerraformRating(steps?: number, opts?: {log?: boolean, from?: From}): void;
   decreaseTerraformRating(steps?: number, opts?: {log?: boolean}): void;
   setTerraformRating(value: number): void;
-  logUnitDelta(resource: Resource, amount: number, unitType: 'production' | 'amount', from: ResourceSource | undefined, stealing?: boolean): void;
 
   // The action cards used this generation.
   actionsThisGeneration: Set<CardName>;
   getVictoryPoints(): VictoryPointsBreakdown;
-  /* A card is in effect if it is played. This does not apply to corporations. It could. */
-  cardIsInEffect(cardName: CardName): boolean;
-  hasProtectedHabitats(): boolean;
   plantsAreProtected(): boolean;
   alloysAreProtected(): boolean;
+  /**
+   * Return true when |resource| cannot be stolen from this player.
+   */
+  isProtected(resource: Resource | keyof Units): boolean;
   /**
    * Returns true when this player can lose |minQuantity| units of production.
    *
@@ -260,6 +275,15 @@ export interface IPlayer {
    */
   resolveInsuranceInSoloGame(): void;
   /**
+   * An attack on the neutral player in a solo game, offered as an option to a Mons Insurance owner.
+   *
+   * Attacking the neutral player only costs a Mons Insurance owner, so only they get a choice. Anyone else
+   * attacks immediately, and this returns `undefined`. Callers supply their own skip option.
+   */
+  resolveNeutralPlayerAttack(
+    title: string | Message,
+    options?: {buttonLabel?: string, onAttack?: () => void}): SelectOption | undefined;
+  /**
    * Returns the number of colonies this player has on all the colony types.
    *
    * If Colonies is not in this game, this returns 0.
@@ -275,6 +299,11 @@ export interface IPlayer {
    */
   getGlobalParameterRequirementBonus(parameter: GlobalParameter): number;
   /**
+   * When Ecology Experts evaluates whether it can be played, it needs
+   * this temporary requirement bonus for global parameters.
+   */
+  temporaryGlobalParameterRequirementBonus: number;
+  /**
    * Called when this player is responsible for increasing a global parameter.
    */
   onGlobalParameterIncrease(parameter: GlobalParameter, steps: number): void;
@@ -286,17 +315,21 @@ export interface IPlayer {
   /**
    * Add resources to this player's played card
    */
-  addResourceTo(card: ICard, options?: number | {qty?: number, log: boolean, logZero?: boolean}): void;
+  addResourceTo(card: ICard, options?: number | {qty?: number, log: boolean, logZero?: boolean, from?: From}): void;
 
   /**
    * Returns the set of cards in play that have actual resources on them.
+   *
+   * Use |getResourceCards| to return all cards, even without resources on them.
    *
    * If `resource` is absent, include cards that collect any resource.
    */
   getCardsWithResources(resource?: CardResource): Array<ICard>;
 
   /**
-   * Return the cards that collect `resource`.
+   * Return the cards that collect `resource`, even if they have none on the card.
+   *
+   * Use |getCardsWithResources| to return only cards with resources on them.
    *
    * If `resource` is absent, return the cards that collect any resource.
    */
@@ -306,10 +339,7 @@ export interface IPlayer {
    * Count all the resources of a given type in the tableau.
    */
   getResourceCount(resource: CardResource): number;
-  runInput(input: InputResponse, pi: PlayerInput): void;
-  getAvailableBlueActionCount(): number;
   getPlayableActionCards(): Array<ICard & IActionCard>;
-  getUsableOPGCeoCards(): Array<ICeoCard>;
   runProductionPhase(): void;
   finishProductionPhase(): void;
 
@@ -327,8 +357,8 @@ export interface IPlayer {
   spendHeat(amount: number, cb?: () => (undefined | PlayerInput)) : PlayerInput | undefined;
 
   playCard(selectedCard: IProjectCard, payment?: Payment, cardAction?: CardAction): void;
-  onCardPlayed(card: IProjectCard): void;
-  playAdditionalCorporationCard(corporationCard: ICorporationCard): void;
+  onCardPlayed(card: ICard): void;
+  triggerOnNonCardTagAdded(tag: Tag): void;
   playCorporationCard(corporationCard: ICorporationCard): void;
   drawCard(count?: number, options?: DrawOptions): void;
   drawCardKeepSome(count: number, options: AllOptions): void;
@@ -340,8 +370,8 @@ export interface IPlayer {
   /** Player is done taking actions this generation. */
   pass(): void;
   takeActionForFinalGreenery(): void;
-  getPlayableCards(): Array<PlayableCard>;
-  canPlay(card: IProjectCard): boolean | YesAnd;
+  getPlayableCards(): Array<IProjectCard>;
+  canPlay(card: IProjectCard): boolean;
   canSpend(payment: Payment, reserveUnits?: Units): boolean;
   payingAmount(payment: Payment, options?: Partial<PaymentOptions>): number;
   /**
@@ -350,23 +380,27 @@ export interface IPlayer {
    */
   affordOptionsForCard(card: IProjectCard): CanAffordOptions;
   canAfford(options: number | CanAffordOptions): boolean;
-  getStandardProjectOption(): SelectCard<IStandardProjectCard>;
-  takeAction(saveBeforeTakingAction?: boolean): void;
-  getOpponents(): ReadonlyArray<IPlayer>;
-  /** Add `corp`'s initial action to the deferred action queue, if it has one. */
-  deferInitialAction(corp: ICorporationCard): void;
+  getStandardProjectOption(): SelectStandardProjectToPlay;
+  takeAction(): void;
   /** Return possible mid-game actions like play a card and fund an award, but not play prelude card. */
   getActions(): OrOptions;
   process(input: InputResponse): void;
   getWaitingFor(): PlayerInput | undefined;
   setWaitingFor(input: PlayerInput, cb?: () => void): void;
   setWaitingForSafely(input: PlayerInput, cb?: () => void): void;
+  clearWaitingFor(): void;
   serialize(): SerializedPlayer;
+
+  /** Returns the cost a player must spend to claim a milestone. Public for Briber. */
+  milestoneCost(): number;
+
   /** Shorthand for deferring evaluating a PlayerInput */
   defer(input: PlayerInput | undefined | void | (() => PlayerInput | undefined | void), priority?: Priority): void;
   setAlliedParty(party: IParty): void;
 }
 
-export function isIPlayer(object: any): object is IPlayer {
-  return object !== undefined && object.hasOwnProperty('id') && isPlayerId(object.id) && isIGame(object.game);
+export function isIPlayer(object: unknown): object is IPlayer {
+  return isObject(object) &&
+    'id' in object && isPlayerId(object.id) &&
+    'game' in object && isIGame(object.game);
 }

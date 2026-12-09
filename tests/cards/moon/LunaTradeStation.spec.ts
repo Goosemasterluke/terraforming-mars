@@ -16,7 +16,7 @@ describe('LunaTradeStation', () => {
   let card: LunaTradeStation;
 
   beforeEach(() => {
-    [game, player] = testGame(1, {moonExpansion: true});
+    [game, player] = testGame(1, {expansions: {moon: true}});
     moonData = MoonExpansion.moonData(game);
     card = new LunaTradeStation();
   });
@@ -25,9 +25,9 @@ describe('LunaTradeStation', () => {
     player.cardsInHand = [card];
     player.titanium = 1;
     player.megaCredits = card.cost;
-    expect(player.getPlayableCardsForTest()).does.not.include(card);
+    expect(player.getPlayableCards()).does.not.include(card);
     player.titanium = 2;
-    expect(player.getPlayableCardsForTest()).does.include(card);
+    expect(player.getPlayableCards()).does.include(card);
   });
 
   it('play', () => {

@@ -1,15 +1,6 @@
-import {COLONIES_CARD_MANIFEST} from './cards/colonies/ColoniesCardManifest';
 import {PRELUDE_CARD_MANIFEST} from './cards/prelude/PreludeCardManifest';
-import {PROMO_CARD_MANIFEST} from './cards/promo/PromoCardManifest';
-import {BASE_CARD_MANIFEST, CORP_ERA_CARD_MANIFEST} from './cards/StandardCardManifests';
-import {TURMOIL_CARD_MANIFEST} from './cards/turmoil/TurmoilCardManifest';
-import {VENUS_CARD_MANIFEST} from './cards/venusNext/VenusCardManifest';
-import {COMMUNITY_CARD_MANIFEST} from './cards/community/CommunityCardManifest';
-import {ARES_CARD_MANIFEST} from './cards/ares/AresCardManifest';
-import {MOON_CARD_MANIFEST} from './cards/moon/MoonCardManifest';
-import {PATHFINDERS_CARD_MANIFEST} from './cards/pathfinders/PathfindersCardManifest';
-import {CEO_CARD_MANIFEST} from './cards/ceos/CeoCardManifest';
 import {CardManifest, ModuleManifest} from './cards/ModuleManifest';
+import {ALL_MODULE_MANIFESTS} from '@/server/cards/AllManifests';
 import {CardName} from '../common/cards/CardName';
 import {ICard} from './cards/ICard';
 import {isCompatibleWith} from './cards/CardFactorySpec';
@@ -18,11 +9,35 @@ import {ICorporationCard} from './cards/corporation/ICorporationCard';
 import {isIProjectCard, IProjectCard} from './cards/IProjectCard';
 import {IStandardProjectCard} from './cards/IStandardProjectCard';
 import {newCard} from './createCard';
+import {resolveCardName} from '../common/cards/CardRenames';
 import {IPreludeCard} from './cards/prelude/IPreludeCard';
 import {ICeoCard} from './cards/ceos/ICeoCard';
-import {PRELUDE2_CARD_MANIFEST} from './cards/prelude2/Prelude2CardManifest';
-import {STAR_WARS_CARD_MANIFEST} from './cards/starwars/StarwarsCardManifest';
-import {UNDERWORLD_CARD_MANIFEST} from './cards/underworld/UnderworldCardManifest';
+import {GameModule} from '@/common/cards/GameModule';
+import {comparing} from '@/common/utils/Ordering';
+
+/**
+ * Module order for building decks.
+ *
+ * Changing it changes the decks a given seed produces.
+ */
+const DECK_MODULE_ORDER: ReadonlyArray<GameModule> = [
+  'base',
+  'corpera',
+  'prelude',
+  'prelude2',
+  'venus',
+  'colonies',
+  'turmoil',
+  'ares',
+  'promo',
+  'community',
+  'moon',
+  'pathfinders',
+  'ceo',
+  'starwars',
+  'underworld',
+  'deltaProject',
+];
 
 /**
  * Returns the cards available to a game based on its `GameOptions`.
@@ -34,8 +49,7 @@ import {UNDERWORLD_CARD_MANIFEST} from './cards/underworld/UnderworldCardManifes
  * Therefore, this is only used when constructing a brand new instance.
  *
  * ... and one other place. When trying to determine the available standard
- * projects for a game. This is just done on the fly all the time, rather
- * that store them. (We should fix that.)
+ * projects for a game.
  */
 export class GameCards {
   private readonly gameOptions: GameOptions;
@@ -44,27 +58,9 @@ export class GameCards {
   public constructor(gameOptions: GameOptions) {
     this.gameOptions = gameOptions;
 
-    const manifests: Array<[boolean, ModuleManifest]> = [
-      [true, BASE_CARD_MANIFEST],
-      [gameOptions.corporateEra, CORP_ERA_CARD_MANIFEST],
-      [gameOptions.preludeExtension, PRELUDE_CARD_MANIFEST],
-      [gameOptions.prelude2Expansion, PRELUDE2_CARD_MANIFEST],
-      [gameOptions.venusNextExtension, VENUS_CARD_MANIFEST],
-      [gameOptions.coloniesExtension, COLONIES_CARD_MANIFEST],
-      [gameOptions.turmoilExtension, TURMOIL_CARD_MANIFEST],
-      [gameOptions.aresExtension, ARES_CARD_MANIFEST],
-      [gameOptions.promoCardsOption, PROMO_CARD_MANIFEST],
-      [gameOptions.communityCardsOption, COMMUNITY_CARD_MANIFEST],
-      [gameOptions.moonExpansion, MOON_CARD_MANIFEST],
-      [gameOptions.pathfindersExpansion, PATHFINDERS_CARD_MANIFEST],
-      [gameOptions.ceoExtension, CEO_CARD_MANIFEST],
-      [gameOptions.starWarsExpansion, STAR_WARS_CARD_MANIFEST],
-      [gameOptions.underworldExpansion, UNDERWORLD_CARD_MANIFEST],
-    ];
-
-    this.moduleManifests = manifests
-      .filter(([option, _manifest]) => option === true)
-      .map(([_option, manifest]) => manifest);
+    this.moduleManifests = ALL_MODULE_MANIFESTS
+      .filter((manifest) => manifest.module === 'base' || gameOptions.expansions[manifest.module])
+      .toSorted(comparing((manifest) => DECK_MODULE_ORDER.indexOf(manifest.module)));
   }
 
   private instantiate<T extends ICard>(manifest: CardManifest<T>): Array<T> {
@@ -76,87 +72,96 @@ export class GameCards {
 
   public getProjectCards() {
     const cards = this.getCards<IProjectCard>('projectCards');
-    const cardsWithIncludedCards = this.addCustomCards(
-      cards,
-      this.gameOptions.includedCards,
-    );
-    return cardsWithIncludedCards.filter(isIProjectCard);
+    this.addCustomCards(cards, this.gameOptions.includedCards);
+    return cards.filter(isIProjectCard);
   }
   public getStandardProjects() {
     return this.getCards<IStandardProjectCard>('standardProjects');
   }
   public getCorporationCards(): Array<ICorporationCard> {
-    const cards = this.getCards<ICorporationCard>('corporationCards')
-      .filter((card) => card.name !== CardName.BEGINNER_CORPORATION);
-    return this.addCustomCards(cards, this.gameOptions.customCorporationsList);
+    return this.getCustomCards<ICorporationCard>(this.gameOptions.customCorporationsList) ??
+      this.getCards<ICorporationCard>('corporationCards')
+        .filter((card) => card.name !== CardName.BEGINNER_CORPORATION);
   }
   public getPreludeCards() {
-    let preludes = this.getCards<IPreludeCard>('preludeCards');
-    // https://github.com/terraforming-mars/terraforming-mars/issues/2833
-    // Make Valley Trust playable even when Preludes is out of the game
-    // by preparing a deck of preludes.
-    if (preludes.length === 0) {
-      preludes = this.instantiate(PRELUDE_CARD_MANIFEST.preludeCards);
+    let preludes = this.getCustomCards<IPreludeCard>(this.gameOptions.customPreludes);
+    if (!preludes) {
+      preludes = this.getCards<IPreludeCard>('preludeCards');
+      // https://github.com/terraforming-mars/terraforming-mars/issues/2833
+      // Make Valley Trust playable even when Preludes is out of the game
+      // by preparing a deck of preludes.
+      if (preludes.length === 0) {
+        preludes = this.instantiate(PRELUDE_CARD_MANIFEST.preludeCards);
+      }
     }
-    preludes = this.addCustomCards(preludes, this.gameOptions.customPreludes);
 
     if (this.gameOptions.twoCorpsVariant) {
       // As each player who doesn't have Merger is dealt Merger in SelectInitialCards.ts,
       // remove it from the deck to avoid possible conflicts (e.g. Valley Trust / New Partner)
       preludes = preludes.filter((c) => c.name !== CardName.MERGER);
     }
-    return preludes;
+    // Every player is dealt Delta Project during game setup, so it never belongs in the deck.
+    return preludes.filter((c) => c.name !== CardName.DELTA_PROJECT);
   }
 
   public getCeoCards() {
-    let ceos = this.getCards<ICeoCard>('ceoCards');
-    ceos = this.addCustomCards(ceos, this.gameOptions.customCeos);
-    return ceos;
+    return this.getCustomCards<ICeoCard>(this.gameOptions.customCeos) ??
+      this.getCards<ICeoCard>('ceoCards');
   }
 
-  private addCustomCards<T extends ICard>(cards: Array<T>, customList: ReadonlyArray<CardName> = []): Array<T> {
-    for (const cardName of customList) {
-      const idx = cards.findIndex((c) => c.name === cardName);
-      if (idx === -1) {
-        const card = newCard(cardName);
-        if (card === undefined) {
-          // TODO(kberg): throw an error.
-          console.warn(`Unknown card: ${cardName}`);
-        } else {
-          cards.push(<T> card);
-        }
+  /**
+   * Instantiate every card in `customList` and add them to `cards` (except those that already exist in `cards`),
+   */
+  private addCustomCards<T extends ICard>(cards: Array<T>, customCards: ReadonlyArray<CardName> = []): void {
+    for (const cardName of customCards) {
+      const canonicalName = resolveCardName(cardName);
+      if (cards.findIndex((c) => c.name === canonicalName) > -1) {
+        continue;
       }
+      const card = newCard(cardName);
+      cards.push(<T> card);
     }
-    return cards;
   }
 
+  /*
+   * Instantiates the cards named in `customCards`, or `undefined` when `customCards` is empty.
+   */
+  private getCustomCards<T extends ICard>(customCards: ReadonlyArray<CardName>) {
+    if (customCards.length === 0) {
+      return undefined;
+    }
+    const names = new Set(customCards.map(resolveCardName));
+    return Array.from(names, (name) => <T> newCard(name));
+  }
+
+  /*
+   * Instantiates the `cardManifestName` cards from every module enabled in this game.
+   *
+   * Excludes cards that are incompatible with the game options, banned, or replaced by another module.
+   */
   private getCards<T extends ICard>(cardManifestName: keyof ModuleManifest) : Array<T> {
-    let cards: Array<T> = [];
+    const cards: Array<T> = [];
     for (const moduleManifest of this.moduleManifests) {
       // a bit of a hack, but since this is a private API, this is reasonable.
       const cardManifest: CardManifest<T> = moduleManifest[cardManifestName] as CardManifest<T>;
       cards.push(...this.instantiate(cardManifest));
     }
 
-    cards = this.filterBannedCards(cards);
-    cards = this.filterReplacedCards(cards);
-    return cards;
-  }
-
-  /* Remove cards excluded by choice in game options */
-  private filterBannedCards<T extends ICard>(cards: Array<T>): Array<T> {
-    return cards.filter((card) => {
-      return this.gameOptions.bannedCards.includes(card.name) !== true;
-    });
-  }
-
-  /* Remove cards that are replaced by new versions in other manifests */
-  private filterReplacedCards<T extends ICard>(cards: Array<T>): Array<T> {
-    return cards.filter((card) => {
-      for (const manifest of this.moduleManifests) {
-        if (manifest.cardsToRemove.has(card.name)) return false;
+    const filtered = cards.filter((card) => {
+      // Remove banned cards
+      if (this.gameOptions.bannedCards.includes(card.name)) {
+        return false;
       }
+
+      // Remove cards that are replaced by new versions in other manifests
+      for (const manifest of this.moduleManifests) {
+        if (manifest.cardsToRemove.has(card.name)) {
+          return false;
+        }
+      }
+
       return true;
     });
+    return filtered;
   }
 }

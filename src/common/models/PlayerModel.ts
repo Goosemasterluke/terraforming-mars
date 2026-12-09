@@ -10,13 +10,16 @@ import {Resource} from '../Resource';
 import {PartyName} from '../turmoil/PartyName';
 import {Agenda} from '../turmoil/Types';
 import {Tag} from '../cards/Tag';
+import {UnderworldPlayerData} from '../underworld/UnderworldPlayerData';
+import {GlobalParameter} from '../GlobalParameter';
+import {DeltaProjectPlayerModel} from './DeltaProjectPlayerModel';
 
 export interface ViewModel {
   game: GameModel;
   players: Array<PublicPlayerModel>;
-  id?: ParticipantId;
+  id: ParticipantId;
+  color: Color;
   thisPlayer: PublicPlayerModel | undefined;
-  runId: string;
 }
 
 type AlliedPartyModel = {
@@ -34,6 +37,7 @@ export type PublicPlayerModel = {
   actionsTakenThisRound: number;
   actionsThisGeneration: ReadonlyArray<CardName>;
   actionsTakenThisGame: number;
+  alliedParty?: AlliedPartyModel;
   availableBlueCardActionCount: number;
   cardCost: number;
   cardDiscount: number;
@@ -41,10 +45,9 @@ export type PublicPlayerModel = {
   citiesCount: number;
   coloniesCount: number;
   color: Color;
-  corruption: number,
+  deltaProject?: DeltaProjectPlayerModel;
   energy: number;
   energyProduction: number;
-  excavations: number,
   fleetSize: number;
   handicap: number | undefined;
   heat: number;
@@ -53,8 +56,8 @@ export type PublicPlayerModel = {
   influence: number;
   isActive: boolean;
   lastCardPlayed?: CardName;
-  megaCredits: number;
-  megaCreditProduction: number;
+  megacredits: number;
+  megacreditProduction: number;
   name: string;
   needsToDraft: boolean | undefined;
   needsToResearch: boolean | undefined;
@@ -75,9 +78,10 @@ export type PublicPlayerModel = {
   titaniumProduction: number;
   titaniumValue: number;
   tradesThisGeneration: number;
+  underworldData: UnderworldPlayerData,
   victoryPointsBreakdown: VictoryPointsBreakdown;
   victoryPointsByGeneration: ReadonlyArray<number>;
-  alliedParty?: AlliedPartyModel;
+  globalParameterSteps: Partial<Record<GlobalParameter, number>>;
 }
 
 /** A player's view of the game, including their secret information. */
@@ -93,6 +97,8 @@ export interface PlayerViewModel extends ViewModel {
   ceoCardsInHand: ReadonlyArray<CardModel>;
   pickedCorporationCard: ReadonlyArray<CardModel>; // Why Array?
   preludeCardsInHand: ReadonlyArray<CardModel>;
+  /** The id of `waitingFor`, sent back with the response to it. */
+  requestId: string | undefined;
   thisPlayer: PublicPlayerModel;
   waitingFor: PlayerInputModel | undefined;
 }

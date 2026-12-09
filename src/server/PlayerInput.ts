@@ -10,6 +10,9 @@ export interface PlayerInput {
     buttonLabel: string;
     title: string | Message;
     warning?: string | Message;
+
+    // Contextual annotation identifying this PlayerInput.
+    annotation: string | undefined;
     /**
      * When false, this input should not be the default selected PlayerInput.
      * When unset or true, this input may be the default selected PlayerInput.
@@ -17,8 +20,13 @@ export interface PlayerInput {
      * Used only when this option is a child option of an OrOptions.
      */
     eligibleForDefault?: boolean;
+    /**
+     * When true, this indicates that the input is optional and the user should
+     * continue to poll for updates.
+     */
+  optional?: boolean;
 
-    cb(...item: any): PlayerInput | undefined;
+    cb(...item: Array<unknown>): PlayerInput | undefined;
 
     /**
      * Converts this PlayerInput to the model received by the UI.
@@ -28,7 +36,7 @@ export interface PlayerInput {
     /**
      * Processes and validates `response` for this PlayerInput which is meant for the given `player`.
      *
-     * This is another mechainsm for calling cb() with a client-side response.
+     * This is another mechanism for calling cb() with a client-side response.
      */
     process(response: InputResponse, player: IPlayer): PlayerInput | undefined;
 }
@@ -42,6 +50,8 @@ export abstract class BasePlayerInput<T> implements PlayerInput {
   public warning?: string | Message;
   public cb: (param: T) => PlayerInput | undefined = NULL_FUNCTION;
   public eligibleForDefault: boolean | undefined = undefined;
+  public annotation: string | undefined;
+  public optional?: boolean;
 
   public abstract toModel(player: IPlayer): PlayerInputModel;
   public abstract process(response: InputResponse, player: IPlayer): PlayerInput | undefined;
@@ -79,6 +89,11 @@ export abstract class BasePlayerInput<T> implements PlayerInput {
     this.warning = warning;
     return this;
   }
+
+  annotate(annotation: string): this {
+    this.annotation = annotation;
+    return this;
+  }
 }
 
 export function getCardFromPlayerInput<T extends ICard>(cards: ReadonlyArray<T>, cardName: string): {card: T, idx: number} {
@@ -88,4 +103,8 @@ export function getCardFromPlayerInput<T extends ICard>(cards: ReadonlyArray<T>,
   }
   const card = cards[idx];
   return {card, idx};
+}
+
+export function isNonNegativeInteger(val: number) {
+  return val !== undefined && val >= 0 && Math.floor(val) === val;
 }

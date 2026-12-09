@@ -22,13 +22,15 @@ export class TagCardRequirement extends InequalityRequirement {
     let tagCount = player.tags.count(this.tag, mode);
 
     if (this.all) {
-      player.getOpponents().forEach((p) => {
+      player.opponents.forEach((p) => {
         // Don't include opponents' wild tags because they are not performing the action.
         tagCount += p.tags.count(this.tag, 'raw');
       });
     }
     // PoliticalAgendas Scientists P4 hook
-    if (this.tag === Tag.SCIENCE && player.hasTurmoilScienceTagBonus) tagCount += 1;
+    if (this.tag === Tag.SCIENCE && player.hasTurmoilScienceTagBonus) {
+      tagCount += 1;
+    }
 
     return tagCount;
   }

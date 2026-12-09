@@ -5,7 +5,10 @@ import {ColonyName} from '../../common/colonies/ColonyName';
 import {GameId} from '../../common/Types';
 import {RandomMAOptionType} from '../../common/ma/RandomMAOptionType';
 import {AgendaStyle} from '../../common/turmoil/Types';
-import {Expansion} from '../../common/cards/GameModule';
+import {DEFAULT_EXPANSIONS, Expansions} from '../../common/cards/GameModule';
+import {EscapeVelocityOptions} from '../../common/game/NewGameConfig';
+import {CustomMA} from '../../common/ma/CustomMA';
+import {ShowVP} from '../../common/game/ShowVP';
 
 export type GameOptions = {
   boardName: BoardName;
@@ -15,51 +18,42 @@ export type GameOptions = {
   undoOption: boolean;
   showTimers: boolean;
   fastModeOption: boolean;
-  showOtherPlayersVP: boolean;
+  showVP: ShowVP;
 
-  // Extensions -- Deprecated, except when importing JSON
-  corporateEra: boolean;
-  venusNextExtension: boolean;
-  coloniesExtension: boolean;
-  preludeExtension: boolean;
-  prelude2Expansion: boolean;
-  turmoilExtension: boolean;
-  promoCardsOption: boolean;
-  communityCardsOption: boolean;
-  aresExtension: boolean;
+  // Expansion options
   aresHazards: boolean;
   aresExtremeVariant: boolean;
   politicalAgendasExtension: AgendaStyle;
   solarPhaseOption: boolean;
   removeNegativeGlobalEventsOption: boolean;
-  moonExpansion: boolean;
-  pathfindersExpansion: boolean;
-  ceoExtension: boolean;
-  starWarsExpansion: boolean;
-  underworldExpansion: boolean;
 
-  expansions: Record<Expansion, boolean>,
+  expansions: Expansions,
 
   // Variants
   draftVariant: boolean;
   initialDraftVariant: boolean;
   preludeDraftVariant: boolean;
+  ceosDraftVariant: boolean;
   // corporationsDraft: boolean;
   startingCorporations: number;
   shuffleMapOption: boolean;
   randomMA: RandomMAOptionType;
   includeFanMA: boolean;
   modularMA: boolean;
-  soloTR: boolean; // Solo victory by getting TR 63 by game end
+  /** Solo victory by getting TR 63 by game end */
+  soloTR: boolean;
+  /** A 1 player game played against MarsBot */
+  automa: boolean;
   customCorporationsList: ReadonlyArray<CardName>;
   bannedCards: ReadonlyArray<CardName>;
   includedCards: ReadonlyArray<CardName>;
   customColoniesList: ReadonlyArray<ColonyName>;
   customPreludes: ReadonlyArray<CardName>;
   customCeos: ReadonlyArray<CardName>;
+  /** Preselected milestones and awards, used instead of the board's. Only valid when randomMA is MANUAL. */
+  customMA?: CustomMA;
   startingCeos: number;
-  // TODO(maserion): Remove '?' by 2025-01-01
-  startingPreludes?: number;
+  startingPreludes: number;
   /** Moon must be completed to end the game */
   requiresMoonTrackCompletion: boolean;
   /** Venus must be completed to end the game */
@@ -69,71 +63,40 @@ export type GameOptions = {
   /** Standard projects can be paid for with steel or titanium at a 1MC loss per alloy */
   moonStandardProjectVariant1: boolean;
   altVenusBoard: boolean;
-  escapeVelocityMode: boolean;
-  escapeVelocityThreshold?: number;
-  escapeVelocityBonusSeconds?: number;
-  escapeVelocityPeriod?: number;
-  escapeVelocityPenalty?: number;
+  escapeVelocity?: EscapeVelocityOptions;
   twoCorpsVariant: boolean;
 }
 
 export const DEFAULT_GAME_OPTIONS: GameOptions = {
   altVenusBoard: false,
-  aresExtension: false,
   aresHazards: true,
   aresExtremeVariant: false,
   boardName: BoardName.THARSIS,
   bannedCards: [],
   includedCards: [],
-  ceoExtension: false,
   clonedGamedId: undefined,
-  coloniesExtension: false,
-  communityCardsOption: false,
-  corporateEra: true,
   customCeos: [],
   customColoniesList: [],
   customCorporationsList: [],
+  customMA: undefined,
   customPreludes: [],
   draftVariant: false,
-  escapeVelocityMode: false, // When true, escape velocity is enabled.
-  escapeVelocityThreshold: constants.DEFAULT_ESCAPE_VELOCITY_THRESHOLD, // Time in minutes a player has to complete a game.
-  escapeVelocityBonusSeconds: constants.DEFAULT_ESCAPE_VELOCITY_BONUS_SECONDS, // Number of seconds a player gets back with every action.
-  escapeVelocityPeriod: constants.DEFAULT_ESCAPE_VELOCITY_PERIOD, // VP a player loses for every `escapeVelocityPenalty` minutes after `escapeVelocityThreshold`.
-  escapeVelocityPenalty: constants.DEFAULT_ESCAPE_VELOCITY_PENALTY,
-  expansions: {
-    corpera: false,
-    promo: false,
-    venus: false,
-    colonies: false,
-    prelude: false,
-    prelude2: false,
-    turmoil: false,
-    community: false,
-    ares: false,
-    moon: false,
-    pathfinders: false,
-    ceo: false,
-    starwars: false,
-    underworld: false,
-  },
+  escapeVelocity: undefined,
+  expansions: {...DEFAULT_EXPANSIONS},
   fastModeOption: false,
   includeFanMA: false,
   initialDraftVariant: false,
   modularMA: false,
-  moonExpansion: false,
   moonStandardProjectVariant: false,
   moonStandardProjectVariant1: false,
-  pathfindersExpansion: false,
   politicalAgendasExtension: 'Standard',
   preludeDraftVariant: false,
-  preludeExtension: false,
-  prelude2Expansion: false,
-  promoCardsOption: false,
+  ceosDraftVariant: false,
   randomMA: RandomMAOptionType.NONE,
   requiresMoonTrackCompletion: false,
   removeNegativeGlobalEventsOption: false,
   requiresVenusTrackCompletion: false,
-  showOtherPlayersVP: false,
+  showVP: 'yours',
   showTimers: true,
   shuffleMapOption: false,
   solarPhaseOption: false,
@@ -141,10 +104,7 @@ export const DEFAULT_GAME_OPTIONS: GameOptions = {
   startingCeos: constants.CEO_CARDS_DEALT_PER_PLAYER,
   startingCorporations: constants.CORPORATION_CARDS_DEALT_PER_PLAYER,
   startingPreludes: constants.PRELUDE_CARDS_DEALT_PER_PLAYER,
-  starWarsExpansion: false,
-  turmoilExtension: false,
-  underworldExpansion: false,
+  automa: false,
   undoOption: false,
-  venusNextExtension: false,
   twoCorpsVariant: false,
 };

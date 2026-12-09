@@ -3,9 +3,10 @@ import {expect} from 'chai';
 import {TunnelBoringMachine} from '../../../src/server/cards/underworld/TunnelBoringMachine';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {IGame} from '../../../src/server/IGame';
 import {assertIsExcavationAction} from '../../underworld/underworldAssertions';
+import {cast} from '@/common/utils/utils';
 
 describe('TunnelBoringMachine', () => {
   let game: IGame;
@@ -13,7 +14,7 @@ describe('TunnelBoringMachine', () => {
   let card: TunnelBoringMachine;
 
   beforeEach(() => {
-    [game, player] = testGame(1, {underworldExpansion: true});
+    [game, player] = testGame(1, {expansions: {underworld: true}});
     card = new TunnelBoringMachine();
   });
 

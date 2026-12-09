@@ -6,18 +6,19 @@ import {FloatingHabs} from '../../../src/server/cards/venusNext/FloatingHabs';
 import {JovianLanterns} from '../../../src/server/cards/colonies/JovianLanterns';
 import {LocalShading} from '../../../src/server/cards/venusNext/LocalShading';
 import {AirRaid} from '../../../src/server/cards/colonies/AirRaid';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {toName} from '../../../src/common/utils/utils';
 import {SelectProjectCardToPlay} from '../../../src/server/inputs/SelectProjectCardToPlay';
 import {CardName} from '../../../src/common/cards/CardName';
 import {Payment} from '../../../src/common/inputs/Payment';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('ValuableGases', () => {
   let card: ValuableGases;
   let player: TestPlayer;
 
   let floatingHabs: FloatingHabs;
-  let jovianLanters: JovianLanterns;
+  let jovianLanterns: JovianLanterns;
   let localShading: LocalShading;
   let airRaid: AirRaid;
 
@@ -27,17 +28,25 @@ describe('ValuableGases', () => {
 
     // Floating Habs is active, has floaters, requires 2 science, and costs 20
     floatingHabs = new FloatingHabs();
-    // Jovian Lanters is active, has floaters, requires a jovian tag, but costs 20
-    jovianLanters = new JovianLanterns();
+    // Jovian Lanterns is active, has floaters, requires a jovian tag, but costs 20
+    jovianLanterns = new JovianLanterns();
     // Local Shading has floaters and no requirements. Costs 4.
     localShading = new LocalShading();
     // Air Raid is not a floater card
     airRaid = new AirRaid();
-    player.cardsInHand = [floatingHabs, jovianLanters, localShading, airRaid];
+  });
+
+  it('canPlay', () => {
+    expect(card.canPlay(player)).is.false;
+
+    player.cardsInHand = [localShading];
+
+    expect(card.canPlay(player)).is.true;
   });
 
   it('Should play', () => {
-    expect(player.getPlayableCardsForTest()).is.empty;
+    player.cardsInHand = [floatingHabs, jovianLanterns, localShading, airRaid];
+    expect(player.getPlayableCards()).is.empty;
 
     card.play(player);
 
@@ -49,12 +58,12 @@ describe('ValuableGases', () => {
 
     selectProjectCardToPlay.payAndPlay(localShading, {
       ...Payment.EMPTY,
-      megaCredits: localShading.cost,
+      megacredits: localShading.cost,
     });
 
     expect(localShading.resourceCount).eq(5);
 
-    player.playCard(jovianLanters);
+    player.playCard(jovianLanterns);
     expect(airRaid.resourceCount).eq(0);
   });
 });

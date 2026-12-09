@@ -5,7 +5,7 @@ import {CardType} from '../../../common/cards/CardType';
 import {CardName} from '../../../common/cards/CardName';
 import {CardRenderer} from '../render/CardRenderer';
 import {Resource} from '../../../common/Resource';
-import {ALL_TAGS, Tag} from '../../../common/cards/Tag';
+import {Tag} from '../../../common/cards/Tag';
 import {PartyName} from '../../../common/turmoil/PartyName';
 import {OrOptions} from '../../inputs/OrOptions';
 import {SelectOption} from '../../inputs/SelectOption';
@@ -31,16 +31,12 @@ export class PublicSponsoredGrant extends Card implements IProjectCard {
     });
   }
 
-  private draw2Cards(player: IPlayer, tag: Tag) {
-    player.drawCard(2, {tag: tag});
-  }
-
   public override bespokePlay(player: IPlayer) {
-    player.getOpponents().forEach((target) => {
+    player.game.players.forEach((target) => {
       target.attack(player, Resource.MEGACREDITS, Math.min(target.megaCredits, 2), {log: true});
     });
 
-    const tags = [...ALL_TAGS];
+    const tags = [...player.game.tags, Tag.EVENT];
     inplaceRemove(tags, Tag.CITY);
     inplaceRemove(tags, Tag.WILD);
     inplaceRemove(tags, Tag.CLONE);
@@ -53,7 +49,7 @@ export class PublicSponsoredGrant extends Card implements IProjectCard {
 
     const options = tags.map((tag) => {
       return new SelectOption(tag).andThen(() => {
-        this.draw2Cards(player, tag);
+        player.drawCard(2, {tag: tag});
         return undefined;
       });
     });

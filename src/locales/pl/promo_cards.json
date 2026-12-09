@@ -10,8 +10,7 @@
     "Raise your M€ production 1 step. Immediately draw 2 prelude cards. Play 1 of them, and discard the other.": "Podnieś swój poziom produkcji M€ o 1 poziom. Dobierz 2 karty preludiów i zagraj jedną z nich a drugą odrzuć.",
 
 	"Comet Aiming": "Celowana Kometa",
-    "Action: Spend 1 titanium to add 1 asteroid resource to ANY CARD.": "Akcja: Wydaj 1 jednostkę tytanu, aby umieścić 1 jednostkę asteroid na dowolnej karcie.",
-    "Action: Remove 1 asteroid here to place an ocean.": "Akcja: Wydaj 1 jednostkę asteroid z tej karty, aby umieścić na planszy obszar oceanu.",
+    "Action: Spend 1 titanium to add 1 asteroid resource to ANY CARD, or remove 1 asteroid here to place an ocean.": "Akcja: Wydaj 1 jednostkę tytanu, aby umieścić 1 jednostkę asteroid na dowolnej karcie lub wydaj 1 jednostkę asteroid z tej karty, aby umieścić na planszy obszar oceanu.",
 
 	"Cutting Edge Technology": "Nowoczesna Technologia",
     "Effect: When playing a card with a requirement, you pay 2 M€ less for it.": "Efekt trwały: Gdy zagrywasz kartę z wymaganiami, płacisz za nią o 2 M€ mniej.",
@@ -20,15 +19,13 @@
     "Requires that a player removed ANOTHER PLAYER's plants this generation. Gain 1 titanium or 2 steel.": "Możesz zagrać te kartę, jeśli którykolwiek z graczy spowodował, że inny gracz musiał stracić w tym pokoleniu jednostki roślinności. Otrzymujesz 1 jednostkę tytanu lub 2 jednostki stali.",
 
 	"Directed Impactors": "Sterowane Uderzenia",
-    "(Action: Spend 6 M€ to add 1 asteroid to ANY CARD (titanium may be used to pay for this).)": "Akcja: Wydaj 6 M€ (można użyć tytanu), aby umieścić 1 jednostkę asteroid na dowolnej karcie.",
-    "(Action: Remove 1 asteroid here to raise temperature 1 step.)": "Akcja: Wydaj 1 jednostkę asteroid z tej karty, aby podnieść temperaturę o 1 poziom.",
+    "Action: Spend 6 M€ to add 1 asteroid to ANY CARD (titanium may be used to pay for this), or remove 1 asteroid here to raise temperature 1 step.": "Akcja: Wydaj 6 M€ (można użyć tytanu), aby umieścić 1 jednostkę asteroid na dowolnej karcie lub wydaj 1 jednostkę asteroid z tej karty, aby podnieść temperaturę o 1 poziom.",
 
 	"Field-Capped City": "Miasto pod Kopułą",
-    "(Increase your M€ production 2 steps, increase your energy production 1 step, gain 3 plants, and place a city tile.)": "Podnieś swoją produkcję M€ o 2 poziomy. Podnieś swoją produkcję energii o 1 poziom. Otrzymujesz 3 jednostki roślinności. Umieść na planszy obszar miasta.",
+    "Increase your M€ production 2 steps, increase your energy production 1 step, gain 3 plants, and place a city tile.": "Podnieś swoją produkcję M€ o 2 poziomy. Podnieś swoją produkcję energii o 1 poziom. Otrzymujesz 3 jednostki roślinności. Umieść na planszy obszar miasta.",
 
 	"Magnetic Shield": "Tarcza Magnetyczna",
-    "3 Power": "3 symbole Energii",
-    "(Requires 3 power tags. Raise your TR 4 steps.)": "Musisz posiadać co najmniej 3 symbole Energii. Podnieś swój WT o 4 poziomy.",
+    "Requires 3 power tags. Raise your TR 4 steps.": "Musisz posiadać co najmniej 3 symbole Energii. Podnieś swój WT o 4 poziomy.",
 
 	"Meltworks": "Wytapialnia",
     "Action: Spend 5 heat to gain 3 steel.": "Akcja: Wydaj 5 jednostek ciepła, aby otrzymać 3 jednostki stali.",
@@ -38,25 +35,23 @@
     "Gain 3 plants. Raise temperature 1 step, and place 1 ocean tile.": "Otrzymujesz 3 jednostki roślinności. Podnieś temperaturę o 1 poziom i umieść obszar oceanu na planszy.",
 
 	"Diversity Support": "Wspieranie Różnorodności",
-    "9 Resource types": "9 typów zasobów",
     "Requires that you have 9 different types of resources. Gain 1 TR.": "Musisz posiadać 9 różnych jednostek zasobów. Podnieś swój WT o 1 poziom.",
 
 	"Topsoil Contract": "Kontrakt Glebotwórczy",
     "Effect: When you gain a microbe to ANY CARD, also gain 1 M€.": "Efekt trwały: Gdy umieszczasz jednostkę mikrobów na dowolnej karcie otrzymujesz 1 M€.",
-    "Gain 3 plants.": "Otrzymujesz 3 jednostki roślinności.",
 
 	"Imported Nutrients": "Importowane Nawozy",
     "Gain 4 plants and add 4 microbes to ANOTHER CARD.": "Otrzymujesz 4 jednostki roślinności. Umieść 4 jednostki mikrobów na dowolnej karcie.",
 
 	"Asteroid Deflection System": "Zakrzywianie Trajektorii Asteroid",
     "(Action: REVEAL AND DISCARD the top card of the deck. If it has a space tag, add an asteroid here.)": "Akcja: Odkryj i odrzuć kartę. Jeśli ma symboli Przestrzeni Kosmicznej, umieść 1 jednostkę asteroid na tej karcie.",
-    "opponents may not remove your plants": "Wrogowie nie mogą usuwać Twoich jedn. roślinności.",
-    "(Decrease your energy production 1 step. 1VP per asteroid on this card.)": "Obniż swoją produkcję energii o 1 poziom. Otrzymujesz 1 PZ za każdą jednostkę asteroid na tej karcie.",
+    "opponents may not remove your plants": "Wrogowie nie mogą usuwać Twoich jednostek roślinności.",
+    "Decrease your energy production 1 step. 1 VP per asteroid on this card.": "Obniż swoją produkcję energii o 1 poziom. Otrzymujesz 1 PZ za każdą jednostkę asteroid na tej karcie.",
 
-	"Jovian Embassy": "Jowiańska Ambasada",
-    "(Raise your TR 1 step.)": "Podnieś swój WT o 1 poziom.",
+	"Jovian Embassy": "Ambasada Jowisza",
+    "Raise your TR 1 step.": "Podnieś swój WT o 1 poziom.",
 
-	"Sub-Crust Measurements": "Pomiary Podpowierzniowe",
+	"Sub-Crust Measurements": "Pomiary Podpowierzchniowe",
     "Action: Draw a card.": "Akcja: Dobierz 1 kartę.",
 
 	"Potatoes": "Ziemniaki",
@@ -77,7 +72,7 @@
 
 	"Asteroid Hollowing": "Holowanie Asteroid",
     "Action: Spend 1 titanium to add 1 asteroid resource here and increase M€ production 1 step.": "Akcja: Wydaj 1 jednostkę tytanu, aby umieścić tu 1 jednostkę asteroid i podnieść swoją produkcję M€ o 1 poziom.",
-    "1VP for each 2 asteroids on this card.": "Otrzymujesz 1 PZ za każde 2 jednostki asteroid na tej karcie.",
+    "1 VP for each 2 asteroids on this card.": "Otrzymujesz 1 PZ za każde 2 jednostki asteroid na tej karcie.",
 
 	"Advertising": "Reklama",
     "Effect: When you play a card with a basic cost of 20 M€ or more, increase your M€ production 1 step.": "Efekt trwały: Gdy zagrywasz kartę o podstawowym koszcie wynoszącym 20 M€ lub więcej, podnieś swoją produkcję M€ o 1 poziom.",
@@ -92,7 +87,6 @@
     "Increase your M€ production 1 step per different tag you have in play, including this.": "Podnieś swoją produkcję M€ o tyle poziomów, ile różnych symboli posiadasz (włącznie z tym).",
 
 	"Penguins": "Pingwiny",
-    "Action: Add 1 animal to this card.": "Akcja: Umieść na tej karcie 1 jednostkę zwierząt.",
     "Requires 8 oceans.": "Na planszy musi znajdować się co najmniej 8 obszarów oceanów.",
 
 	"Snow Algae": "Zawłotnia Śnieżna",
@@ -112,12 +106,9 @@
     "Effect: Your titanium resources are worth 1 M€ extra.": "Efekt trwały: Twoje jednostki tytanu są warte o 1 M€ więcej.",
 
 	"Energy Market": "Rynek Energetyczny",
-    "Action: Spend 2X M€ to gain X energy.": "Akcja: Wydaj 2X M€, aby otrzymać X jednostek energii.",
-    "Action: Decrease energy production 1 step to gain 8 M€.": "Akcja: Obniż swoją produkcję energii o 1 poziom, aby otrzymać 8 M€.",
 
 	"Asteroid Rights": "Przechwytywanie asteroid",
-    "Action: Spend 1 M€ to add 1 asteroid to ANY card.": "Akcja: Wydaj 1 M€, aby umieścić 1 jednostkę asteroid na dowolnej karcie.",
-    "Action: Spend 1 asteroid here to increase M€ production 1 step OR gain 2 titanium.": "Akcja: Wydaj 1 jednostkę asteroid z tej karty i podnieś swoją produkcję M€ o 1 poziom lub otrzymaj 2 jednostki tytanu.",
+    "Action: Spend 1 M€ to add 1 asteroid to ANY card OR spend 1 asteroid here to increase M€ production 1 step OR gain 2 titanium.": "Akcja: Wydaj 1 M€, aby umieścić 1 jednostkę asteroid na dowolnej karcie lub wydaj 1 jednostkę asteroid z tej karty i podnieś swoją produkcję M€ o 1 poziom lub otrzymaj 2 jednostki tytanu.",
     "Add 2 asteroids to this card.": "Umieść na tej karcie 2 jednostki asteroid.",
 
 	"Stanford Torus": "Torus Stanforda",
@@ -141,7 +132,7 @@
 	"Outdoor Sports": "Sport pod gołym niebem",
     "Requires any city adjacent to an ocean. Increase your M€ production 2 steps.": "Na planszy musi być co najmniej jedno miasto przylegające do oceanu. Podnieś swój poziom produkcji M€ o 2.",
 
-  "16 Psyche": "16 Psyche",
+  "16 Psyche": "",
     "Increase titanium production 2 steps. Gain 3 titanium.": "Zwiększ produkcję tytanu 2 poziomy. Otrzymaj 3 jednostki tytanu.",
 
   "Supermarkets": "Supermarkety",
@@ -151,10 +142,10 @@
     "Effect: When you raise the temperature, gain 3 M€.": "Efekt: Kiedy podnosisz temperaturę, otrzymaj 3 M€.",
 
   "City Parks": "Park miejski",
-    "Requires that you have 3 cities. Gain 2 plants.": "Musisz mieć co najmniej 3 miasta. Otrzymujesz 2 jedn. roślinności.",
+    "Requires that you have 3 cities. Gain 2 plants.": "Musisz mieć co najmniej 3 miasta. Otrzymujesz 2 jednostki roślinności.",
 
   "Soil Enrichment": "Wzbogacenie gleby",
-    "Spend 1 microbe from ANY of your cards to gain 5 plants": "Wydaj 1 jednostkę mikrobów z twojej dowolnej karty, aby otrzymać 5 jedn. roślinności",
+    "Spend 1 microbe from ANY of your cards to gain 5 plants": "Wydaj 1 jednostkę mikrobów z twojej dowolnej karty, aby otrzymać 5 jednostek roślinności",
 
   "Floyd Continuum": "Kontinuum Floyda",
     "Action: Gain 3 M€ per completed terraforming parameter.": "Akcja: Otrzymaj 3 M€ za każdy ukończony parametr terraformacji.",
@@ -165,12 +156,12 @@
   "Aqueduct Systems": "Systemy Akweduktów",
     "Requires you have a city next to an ocean. Draw 3 cards with a building tag.": "Wymaga, abyś miał miasto obok oceanu. Dobierz 3 karty z symbolem budynku.",
 
-  "Astra Mechanica": "Astra Mechanica",
+  "Astra Mechanica": "",
     "RETURN UP TO 2 OF YOUR PLAYED EVENT CARDS TO YOUR HAND. THEY MAY NOT BE CARDS THAT PLACE SPECIAL TILES.": "Weź na rękę do 2 zagranych kart wydarzeń. Nie mogą to być karty, które umieszczają specjalne kafelki.",
 
   "Carbon Nanosystems": "Nanosystemy Węglowe",
     "Effect: When you play a science tag, including this, add a graphene resource here.": "Efekt: Kiedy zagrasz kartę z symbolem Nauki, włączając tę, dodaj tutaj jednostkę grafenu.",
-    "Effect: When playing a space or city tag, graphenes may be used as 4 M€ each.": "Efekt: Kiedy grasz kartę z symbolem Kosmosu lub Miasta, jedn. grafenu mogą być używane jako 4 M€ każdy.",
+    "Effect: When playing a space or city tag, graphenes may be used as 4 M€ each.": "Efekt: Kiedy grasz kartę z symbolem Kosmosu lub Miasta, jednostek grafenu mogą być używane jako 4 M€ każdy.",
 
   "Cyberia Systems": "Systemy Cyberia",
     "Copy": "Kopiuj",
@@ -183,10 +174,9 @@
     "Oxygen must be 4% or lower. Increase your M€ production 2 steps. Gain 1 M€ per empty area adjacent to your tiles.": "Poziom tlenu musi wynosić 4% lub mniej. Podnieś swoją produkcję M€ o 2 poziomy. Otrzymujesz 1 M€ za każdy pusty obszar przylegający do twoich kafelków.",
 
   "Icy Impactors": "Lodowe Impaktory",
-    "Action: Spend 10 M€ (titanium may be used) to add 2 asteroids here.": "Akcja: Wydaj 10 M€ (można użyć tytanu), aby dodać 2 asteroid na tę kartę.",
-    "Action: Spend 1 asteroid here to place an ocean tile. FIRST PLAYER CHOOSES WHERE YOU MUST PLACE IT.": "Akcja: Wydaj 1 asteroid, aby umieścić kafelek oceanu. Pierwszy gracz wybiera gdzie go umieścisz.",
+    "Action: Spend 10 M€ (titanium may be used) to add 2 asteroids here, or spend 1 asteroid here to place an ocean tile. FIRST PLAYER CHOOSES WHERE YOU MUST PLACE IT.": "Akcja: Wydaj 10 M€ (można użyć tytanu), aby dodać 2 asteroid na tę kartę lub wydaj 1 asteroid, aby umieścić kafelek oceanu. Pierwszy gracz wybiera gdzie go umieścisz.",
 
-  "Kaguya Tech": "Kaguya Tech",
+  "Kaguya Tech": "",
     "Increase M€ production 2 steps. Draw 1 card. Remove 1 of your greenery tiles (does not affect oxygen.) Place a city tile there, regardless of placement rules. Gain placement bonuses as usual.": "Zwiększ produkcję M€ o 2 poziomy. Dobierz 1 kartę. Usuń 1 z twoich kafelków zieleni (nie wpływa na poziom tlenu). Umieść tam kafelek miasta, niezależnie od zasad umieszczania. Otrzymujesz bonusy za umieszczenie jak zwykle.",
 
   "Mars Nomads": "Marsjańscy Nomadzi",
@@ -209,7 +199,7 @@
   "Solar Logistics": "Logistyka Słoneczna",
     "Effect: When you play an Earth tag, you pay 2 M€ less.": "Efekt: Kiedy zagrywasz kartę z symbolem Ziemi, płacisz o 2 M€ mniej.",
     "Effect: When any player plays a space event, draw a card.": "Efekt: Kiedy którykolwiek gracz zagrywa kartę wydarzenia Kosmicznego, dobierz kartę.",
-    "Gain 2 titanium.": "Otrzymujesz 2 jedn. tytanu.",
+    "Gain 2 titanium.": "Otrzymujesz 2 jednostki tytanu.",
 
   "Supercapacitors": "Superkondensatory",
     "EFFECT: CONVERTING ENERGY TO HEAT DURING PRODUCTION IS OPTIONAL FOR EACH ENERGY RESOURCE.": "Efekt: Konwersja energii na ciepło podczas produkcji jest opcjonalna dla każdego zasobnika energii.",
@@ -219,7 +209,7 @@
     "Action: Pay 5 M€ (STEEL MAY BE USED) to build 1 Cathedral in a city. Max 1 per city. City owner can pay 2 M€ to draw 1 card.": "Akcja: Zapłać 5 M€ (można użyć stali), aby zbudować 1 Katedrę w mieście. Maksymalnie 1 na miasto. Właściciel miasta może zapłacić 2 M€, aby dobrać 1 kartę.",
     "1 VP per City with a Cathedral in it.": "1 PZ za każde miasto z Katedrą.",
 
-  "Teslaract": "Teslaract",
+  "Teslaract": "",
     "Action: Spend 1 energy production to gain 1 plant production.": "Akcja: ZAMIEŃ 1 produkcję energii na 1 produkcję roślin.",
 
   "Giant Solar Collector": "Gigantyczny Kolektor Słoneczny",

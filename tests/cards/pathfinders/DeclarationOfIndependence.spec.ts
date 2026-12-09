@@ -1,10 +1,11 @@
 import {expect} from 'chai';
 import {DeclarationOfIndependence} from '../../../src/server/cards/pathfinders/DeclarationOfIndependence';
 import {TestPlayer} from '../../TestPlayer';
-import {cast, runAllActions, testGame} from '../../TestingUtils';
+import {runAllActions, testGame} from '../../TestingUtils';
 import {Turmoil} from '../../../src/server/turmoil/Turmoil';
 import {PartyName} from '../../../src/common/turmoil/PartyName';
 import {SelectParty} from '../../../src/server/inputs/SelectParty';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('DeclarationOfIndependence', () => {
   let card: DeclarationOfIndependence;
@@ -13,7 +14,7 @@ describe('DeclarationOfIndependence', () => {
 
   beforeEach(() => {
     card = new DeclarationOfIndependence();
-    [/* game */, player] = testGame(1, {turmoilExtension: true});
+    [/* game */, player] = testGame(1, {expansions: {turmoil: true}});
     turmoil = player.game.turmoil!;
   });
 
@@ -32,7 +33,7 @@ describe('DeclarationOfIndependence', () => {
 
 
   it('play', () => {
-    expect(turmoil.getAvailableDelegateCount(player)).eq(7);
+    expect(turmoil.delegateReserve.get(player)).eq(7);
     const marsFirst = turmoil.getPartyByName(PartyName.MARS);
     expect(marsFirst.delegates.get(player)).eq(0);
     card.play(player);
@@ -40,7 +41,7 @@ describe('DeclarationOfIndependence', () => {
     const action = cast(player.getWaitingFor(), SelectParty);
     action.cb(marsFirst.name);
 
-    expect(turmoil.getAvailableDelegateCount(player)).eq(5);
+    expect(turmoil.delegateReserve.get(player)).eq(5);
     expect(marsFirst.delegates.get(player)).eq(2);
   });
 });

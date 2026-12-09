@@ -5,8 +5,9 @@ import {Resource} from '../../../src/common/Resource';
 import {SpaceBonus} from '../../../src/common/boards/SpaceBonus';
 import {CommercialDistrictAres} from '../../../src/server/cards/ares/CommercialDistrictAres';
 import {TestPlayer} from '../../TestPlayer';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
 import {testGame} from '../../TestGame';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('CommercialDistrictAres', () => {
   let card: CommercialDistrictAres;
@@ -15,7 +16,7 @@ describe('CommercialDistrictAres', () => {
 
   beforeEach(() => {
     card = new CommercialDistrictAres();
-    [game, player] = testGame(2, {aresExtension: true});
+    [game, player] = testGame(2, {expansions: {ares: true}});
   });
 
   it('Should play', () => {

@@ -4,8 +4,9 @@ import {EarlyExpedition} from '../../../src/server/cards/pathfinders/EarlyExpedi
 import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
 import {Units} from '../../../src/common/Units';
-import {cast, runAllActions, setTemperature, testGame} from '../../TestingUtils';
+import {runAllActions, setTemperature, testGame} from '../../TestingUtils';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('EarlyExpedition', () => {
   let card: EarlyExpedition;
@@ -15,7 +16,6 @@ describe('EarlyExpedition', () => {
   beforeEach(() => {
     card = new EarlyExpedition();
     [game, player] = testGame(1);
-    player.playedCards.push(card);
   });
 
   it('canPlay', () => {
@@ -35,7 +35,7 @@ describe('EarlyExpedition', () => {
   it('play', () => {
     player.production.override({energy: 1});
     const lunarObservationPost = new LunarObservationPost(); // Holds data.
-    player.playedCards = [lunarObservationPost];
+    player.playedCards.push(lunarObservationPost);
 
     cast(card.play(player), undefined);
     runAllActions(game);
@@ -46,7 +46,9 @@ describe('EarlyExpedition', () => {
     let tiles = 0;
     selectSpace.spaces.forEach((space) => {
       game.board.getAdjacentSpaces(space).forEach((s) => {
-        if (s.tile !== undefined) tiles++;
+        if (s.tile !== undefined) {
+          tiles++;
+        }
       });
     });
     expect(tiles).eq(0);

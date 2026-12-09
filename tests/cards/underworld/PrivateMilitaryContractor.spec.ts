@@ -1,14 +1,15 @@
 import {expect} from 'chai';
 import {PrivateMilitaryContractor} from '../../../src/server/cards/underworld/PrivateMilitaryContractor';
 import {testGame} from '../../TestGame';
-import {cast, runAllActions} from '../../TestingUtils';
+import {runAllActions} from '../../TestingUtils';
+import {cast} from '../../../src/common/utils/utils';
 
 describe('PrivateMilitaryContractor', () => {
   // Effect tests are in UnderworldExpansion.spec.ts
 
   it('canAct', () => {
     const card = new PrivateMilitaryContractor();
-    const [/* game */, player] = testGame(2, {underworldExpansion: true});
+    const [/* game */, player] = testGame(2, {expansions: {underworld: true}});
 
     player.titanium = 0;
 
@@ -21,7 +22,7 @@ describe('PrivateMilitaryContractor', () => {
 
   it('action', () => {
     const card = new PrivateMilitaryContractor();
-    const [game, player] = testGame(2, {underworldExpansion: true});
+    const [game, player] = testGame(2, {expansions: {underworld: true}});
     player.titanium = 2;
     cast(card.action(player), undefined);
     runAllActions(game);

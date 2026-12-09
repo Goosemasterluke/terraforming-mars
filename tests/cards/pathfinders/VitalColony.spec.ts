@@ -4,7 +4,7 @@ import {VitalColony} from '../../../src/server/cards/pathfinders/VitalColony';
 import {SelectColony} from '../../../src/server/inputs/SelectColony';
 import {ColonyName} from '../../../src/common/colonies/ColonyName';
 import {IGame} from '../../../src/server/IGame';
-import {cast} from '../../TestingUtils';
+import {cast} from '@/common/utils/utils';
 import {TestPlayer} from '../../TestPlayer';
 
 describe('VitalColony', () => {
@@ -16,7 +16,7 @@ describe('VitalColony', () => {
     card = new VitalColony();
     // 2 players to remove an early-game solo action in the deferred actions queue.
     [game, player] = testGame(2, {
-      coloniesExtension: true,
+      expansions: {colonies: true},
       customColoniesList: [
         // The important thing is that Europa is absent.
         ColonyName.GANYMEDE,

@@ -1,7 +1,10 @@
 import {BaseMilestone} from './IMilestone';
 import {IPlayer} from '../IPlayer';
+import {CardType} from '@/common/cards/CardType';
+import {IMarsBot} from '@/server/automa/IMarsBot';
 
 export class Legend extends BaseMilestone {
+  public readonly automaDescription = '5+ red cards in played pile';
   constructor() {
     super(
       'Legend',
@@ -9,7 +12,11 @@ export class Legend extends BaseMilestone {
       5);
   }
   public getScore(player: IPlayer): number {
-    // TODO(kberg): include events removed by Odyssey and Playwrights?
     return player.getPlayedEventsCount();
+  }
+
+  /** MarsBot needs 5 events in its own played pile (rulebook C p.9). */
+  public marsBotCanClaim(marsBot: IMarsBot): boolean {
+    return marsBot.playedProjectCards.filter((card) => card.type === CardType.EVENT).length >= 5;
   }
 }
