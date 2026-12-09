@@ -4,8 +4,8 @@ import {LaborTrafficking} from '../../../src/server/cards/underworld/LaborTraffi
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
 import {IGame} from '../../../src/server/IGame';
-import {AsteroidStandardProject} from '../../../src/server/cards/base/standardProjects/AsteroidStandardProject';
-import {GreeneryStandardProject} from '../../../src/server/cards/base/standardProjects/GreeneryStandardProject';
+import {AsteroidStandardProject} from '../../../src/server/cards/base/standardActions/standardProjects/AsteroidStandardProject';
+import {GreeneryStandardProject} from '../../../src/server/cards/base/standardActions/standardProjects/GreeneryStandardProject';
 import {CollusionStandardProject} from '../../../src/server/cards/underworld/CollusionStandardProject';
 
 describe('LaborTrafficking', function() {

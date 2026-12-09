@@ -4,8 +4,8 @@ import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
 import {cast, runAllActions} from '../../TestingUtils';
-import {GreeneryStandardProject} from '../../../src/server/cards/base/standardProjects/GreeneryStandardProject';
-import {AsteroidStandardProject} from '../../../src/server/cards/base/standardProjects/AsteroidStandardProject';
+import {GreeneryStandardProject} from '../../../src/server/cards/base/standardActions/standardProjects/GreeneryStandardProject';
+import {AsteroidStandardProject} from '../../../src/server/cards/base/standardActions/standardProjects/AsteroidStandardProject';
 import {SelectPayment} from '../../../src/server/inputs/SelectPayment';
 import {Payment} from '../../../src/common/inputs/Payment';
 

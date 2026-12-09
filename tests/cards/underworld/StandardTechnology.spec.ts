@@ -4,7 +4,7 @@ import {StandardTechnology} from '../../../src/server/cards/underworld/StandardT
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
 import {IGame} from '../../../src/server/IGame';
-import {AsteroidStandardProject} from '../../../src/server/cards/base/standardProjects/AsteroidStandardProject';
+import {AsteroidStandardProject} from '../../../src/server/cards/base/standardActions/standardProjects/AsteroidStandardProject';
 
 describe('StandardTechnology', function() {
   let card: StandardTechnology;

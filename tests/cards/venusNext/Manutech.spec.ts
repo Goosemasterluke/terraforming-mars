@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {PowerPlantStandardProject} from '../../../src/server/cards/base/standardProjects/PowerPlantStandardProject';
+import {PowerPlantStandardProject} from '../../../src/server/cards/base/standardActions/standardProjects/PowerPlantStandardProject';
 import {Manutech} from '../../../src/server/cards/venusNext/Manutech';
 import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';

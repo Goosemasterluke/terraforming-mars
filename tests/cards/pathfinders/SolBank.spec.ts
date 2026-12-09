@@ -16,7 +16,7 @@ import {ColonyName} from '../../../src/common/colonies/ColonyName';
 import {Luna} from '../../../src/server/colonies/Luna';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
 import {PartyName} from '../../../src/common/turmoil/PartyName';
-import {AsteroidStandardProject} from '../../../src/server/cards/base/standardProjects/AsteroidStandardProject';
+import {AsteroidStandardProject} from '../../../src/server/cards/base/standardActions/standardProjects/AsteroidStandardProject';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
 import {SelectColony} from '../../../src/server/inputs/SelectColony';
 

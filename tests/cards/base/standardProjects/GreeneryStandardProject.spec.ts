@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {churnAction, setOxygenLevel} from '../../../TestingUtils';
-import {GreeneryStandardProject} from '../../../../src/server/cards/base/standardProjects/GreeneryStandardProject';
+import {GreeneryStandardProject} from '../../../../src/server/cards/base/standardActions/standardProjects/GreeneryStandardProject';
 import {TestPlayer} from '../../../TestPlayer';
 import {IGame} from '../../../../src/server/IGame';
 import {PoliticalAgendas} from '../../../../src/server/turmoil/PoliticalAgendas';
