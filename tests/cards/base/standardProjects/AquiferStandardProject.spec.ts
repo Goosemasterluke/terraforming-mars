@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {cast, churnAction, runAllActions, testRedsCosts} from '../../../TestingUtils';
-import {AquiferStandardProject} from '../../../../src/server/cards/base/standardProjects/AquiferStandardProject';
+import {AquiferStandardProject} from '../../../../src/server/cards/base/standardActions/standardProjects/AquiferStandardProject';
 import {maxOutOceans} from '../../../TestingUtils';
 import {TestPlayer} from '../../../TestPlayer';
 import {IGame} from '../../../../src/server/IGame';

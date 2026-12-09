@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {AsteroidStandardProject} from '../../../../src/server/cards/base/standardProjects/AsteroidStandardProject';
+import {AsteroidStandardProject} from '../../../../src/server/cards/base/standardActions/standardProjects/AsteroidStandardProject';
 import {cast, runAllActions, setTemperature, testRedsCosts} from '../../../TestingUtils';
 import {TestPlayer} from '../../../TestPlayer';
 import {IGame} from '../../../../src/server/IGame';

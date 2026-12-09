@@ -10,7 +10,7 @@ import {Turmoil} from '../../../src/server/turmoil/Turmoil';
 import {fakeCard, setRulingParty} from '../../TestingUtils';
 import {Units} from '../../../src/common/Units';
 import {Tag} from '../../../src/common/cards/Tag';
-import {PowerPlantStandardProject} from '../../../src/server/cards/base/standardProjects/PowerPlantStandardProject';
+import {PowerPlantStandardProject} from '../../../src/server/cards/base/standardActions/standardProjects/PowerPlantStandardProject';
 import {PartyName} from '../../../src/common/turmoil/PartyName';
 
 describe('HighTempSuperconductors', function() {

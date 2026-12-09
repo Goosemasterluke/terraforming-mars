@@ -25,7 +25,7 @@ import * as constants from '../../src/common/constants';
 import {SerializedTurmoil} from '../../src/server/turmoil/SerializedTurmoil';
 import {PoliticalAgendas} from '../../src/server/turmoil/PoliticalAgendas';
 import {IParty} from '../../src/server/turmoil/parties/IParty';
-import {GreeneryStandardProject} from '../../src/server/cards/base/standardProjects/GreeneryStandardProject';
+import {GreeneryStandardProject} from '../../src/server/cards/base/standardActions/standardProjects/GreeneryStandardProject';
 import {ArtificialLake} from '../../src/server/cards/base/ArtificialLake';
 import {LavaFlows} from '../../src/server/cards/base/LavaFlows';
 import {StripMine} from '../../src/server/cards/base/StripMine';

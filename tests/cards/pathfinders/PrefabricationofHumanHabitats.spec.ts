@@ -2,7 +2,7 @@ import {expect} from 'chai';
 import {PrefabricationofHumanHabitats} from '../../../src/server/cards/pathfinders/PrefabricationofHumanHabitats';
 import {TestPlayer} from '../../TestPlayer';
 import {ImmigrantCity} from '../../../src/server/cards/base/ImmigrantCity';
-import {CityStandardProject} from '../../../src/server/cards/base/standardProjects/CityStandardProject';
+import {CityStandardProject} from '../../../src/server/cards/base/standardActions/standardProjects/CityStandardProject';
 import {testGame} from '../../TestingUtils';
 
 describe('PrefabricationofHumanHabitats', function() {

@@ -3,7 +3,7 @@ import {Whales} from '../../../src/server/cards/underworld/Whales';
 import {testGame} from '../../TestGame';
 import {addOcean, cast, maxOutOceans, runAllActions} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
-import {AquiferStandardProject} from '../../../src/server/cards/base/standardProjects/AquiferStandardProject';
+import {AquiferStandardProject} from '../../../src/server/cards/base/standardActions/standardProjects/AquiferStandardProject';
 import {IGame} from '../../../src/server/IGame';
 import {Flooding} from '../../../src/server/cards/base/Flooding';
 import {IcyImpactors} from '../../../src/server/cards/promo/IcyImpactors';

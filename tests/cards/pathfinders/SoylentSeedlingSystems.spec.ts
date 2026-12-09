@@ -6,7 +6,7 @@ import {CardName} from '../../../src/common/cards/CardName';
 import {addGreenery, fakeCard} from '../../TestingUtils';
 import {Tag} from '../../../src/common/cards/Tag';
 import {Celestic} from '../../../src/server/cards/venusNext/Celestic';
-import {GreeneryStandardProject} from '../../../src/server/cards/base/standardProjects/GreeneryStandardProject';
+import {GreeneryStandardProject} from '../../../src/server/cards/base/standardActions/standardProjects/GreeneryStandardProject';
 import {TileType} from '../../../src/common/TileType';
 
 describe('SoylentSeedlingSystems', function() {

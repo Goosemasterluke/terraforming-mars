@@ -1,11 +1,11 @@
 import {expect} from 'chai';
-import {AsteroidStandardProject} from '../../../src/server/cards/base/standardProjects/AsteroidStandardProject';
-import {SellPatentsStandardProject} from '../../../src/server/cards/base/standardProjects/SellPatentsStandardProject';
+import {AsteroidStandardProject} from '../../../src/server/cards/base/standardActions/standardProjects/AsteroidStandardProject';
+import {SellPatentsStandardProject} from '../../../src/server/cards/base/standardActions/standardProjects/SellPatentsStandardProject';
 import {StandardTechnology} from '../../../src/server/cards/base/StandardTechnology';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
 import {cast, churnAction, churnPlay} from '../../TestingUtils';
-import {GreeneryStandardProject} from '../../../src/server/cards/base/standardProjects/GreeneryStandardProject';
+import {GreeneryStandardProject} from '../../../src/server/cards/base/standardActions/standardProjects/GreeneryStandardProject';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 
 describe('StandardTechnology', function() {
