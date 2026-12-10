@@ -273,12 +273,15 @@ export default (Vue as WithRefs<Refs>).extend({
         return false;
       }
       if (this.hasPrelude) {
-        if (this.selectedPreludes.length < 3) {
+        const preludeCount = 3
+        if (this.selectedPreludes.length < preludeCount) {
           this.warning = 'Select 3 preludes';
           return false;
         }
-        if (this.selectedPreludes.length > 3) {
-          this.warning = 'You selected too many preludes';
+        if (this.selectedPreludes.length > preludeCount) {
+          console.log(this.selectedPreludes)
+          console.log(preludeCount)
+          this.warning = 'You selected ' + this.selectedPreludes.length + 'preludes, max is ' + preludeCount;
           return false;
         }
       }
